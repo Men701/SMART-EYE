@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="t d">
+  <title id="t">SmartEye Chain</title><desc id="d">Бірнеше дүкеннің камера бақылау көрсеткіштерін біріктіретін желі көрінісі.</desc>
+  <defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#eee9fb"/><stop offset="1" stop-color="#f6f5fa"/></linearGradient><linearGradient id="g"><stop stop-color="#6652b4"/><stop offset="1" stop-color="#3c8f94"/></linearGradient></defs>
+  <rect width="760" height="420" rx="28" fill="url(#b)"/><circle cx="625" cy="97" r="126" fill="#fff" opacity=".46"/>
+  <path d="M190 198h385M270 126l110 72m0 0 108-72m-108 72 0 119m0 0-119-49m119 49 126-49" fill="none" stroke="#a8a0d2" stroke-width="4" stroke-dasharray="7 8"/>
+  <g fill="#fff" stroke="#ded9f0" stroke-width="2"><rect x="91" y="133" width="167" height="111" rx="17"/><rect x="297" y="56" width="166" height="111" rx="17"/><rect x="502" y="133" width="167" height="111" rx="17"/><rect x="297" y="244" width="166" height="111" rx="17"/></g>
+  <g fill="url(#g)"><circle cx="174" cy="168" r="20"/><circle cx="380" cy="91" r="20"/><circle cx="585" cy="168" r="20"/><circle cx="380" cy="280" r="20"/></g>
+  <g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M164 170h20m-17-6h14m-11-6h8"/><path d="M370 93h20m-17-6h14m-11-6h8"/><path d="M575 170h20m-17-6h14m-11-6h8"/><path d="M370 282h20m-17-6h14m-11-6h8"/></g>
+  <g fill="#314354" font-family="Arial,sans-serif" font-size="13" font-weight="700" text-anchor="middle"><text x="174" y="211">Астана · 01</text><text x="380" y="134">Алматы · 02</text><text x="585" y="211">Шымкент · 03</text><text x="380" y="323">Ақтөбе · 04</text></g>
+  <rect x="282" y="178" width="196" height="67" rx="16" fill="#fff" stroke="#d8d3ec" stroke-width="2"/><circle cx="311" cy="211" r="14" fill="#e7e1fa"/><path d="M306 211h10m-5-5v10" stroke="#6552ad" stroke-width="2" stroke-linecap="round"/><text x="334" y="207" fill="#293d4a" font-family="Arial,sans-serif" font-size="12" font-weight="700">Бірыңғай бақылау</text><text x="334" y="224" fill="#84918e" font-family="Arial,sans-serif" font-size="10">Желі бойынша есеп</text>
+</svg>

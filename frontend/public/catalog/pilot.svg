@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="t d">
+  <title id="t">SmartEye Pilot</title><desc id="d">Бір дүкен камералары мен ескертулерінің бақылау көрінісі.</desc>
+  <defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#d8f2eb"/><stop offset="1" stop-color="#f1f6f3"/></linearGradient><linearGradient id="g"><stop stop-color="#167565"/><stop offset="1" stop-color="#39a88c"/></linearGradient></defs>
+  <rect width="760" height="420" rx="28" fill="url(#b)"/><circle cx="610" cy="91" r="108" fill="#fff" opacity=".38"/>
+  <rect x="95" y="67" width="570" height="290" rx="22" fill="#fff" stroke="#d6e7e1" stroke-width="2"/>
+  <rect x="95" y="67" width="138" height="290" rx="22" fill="#153c39"/><path d="M211 67h22v290h-22z" fill="#153c39"/>
+  <rect x="118" y="91" width="29" height="29" rx="9" fill="url(#g)"/><path d="M132 97l9 4v7l-9 6-9-6v-7z" fill="none" stroke="#fff" stroke-width="2"/>
+  <rect x="118" y="150" width="85" height="9" rx="5" fill="#6ce0c4"/><rect x="118" y="176" width="65" height="7" rx="4" fill="#6c8f88"/><rect x="118" y="198" width="78" height="7" rx="4" fill="#6c8f88"/>
+  <text x="263" y="112" fill="#183a35" font-family="Arial,sans-serif" font-size="19" font-weight="700">Бақылау тақтасы</text>
+  <rect x="263" y="132" width="115" height="70" rx="12" fill="#f1f8f5"/><rect x="393" y="132" width="115" height="70" rx="12" fill="#f1f8f5"/><rect x="523" y="132" width="115" height="70" rx="12" fill="#f1f8f5"/>
+  <circle cx="283" cy="153" r="5" fill="#32b887"/><rect x="296" y="149" width="59" height="6" rx="3" fill="#9db7ae"/><text x="279" y="184" fill="#1c554a" font-family="Arial,sans-serif" font-size="22" font-weight="700">04</text>
+  <circle cx="413" cy="153" r="5" fill="#f0a54d"/><rect x="426" y="149" width="59" height="6" rx="3" fill="#9db7ae"/><text x="409" y="184" fill="#1c554a" font-family="Arial,sans-serif" font-size="22" font-weight="700">01</text>
+  <circle cx="543" cy="153" r="5" fill="#6289d9"/><rect x="556" y="149" width="59" height="6" rx="3" fill="#9db7ae"/><text x="539" y="184" fill="#1c554a" font-family="Arial,sans-serif" font-size="22" font-weight="700">24</text>
+  <rect x="263" y="222" width="375" height="99" rx="12" fill="#f7faf8"/><path d="M286 288c28-14 39-5 64-19s35 5 60-9 39 2 60-15 43 2 66-13 39 2 75-13" fill="none" stroke="#26977e" stroke-width="4" stroke-linecap="round"/><path d="M286 288c28-14 39-5 64-19s35 5 60-9 39 2 60-15 43 2 66-13 39 2 75-13v100H286z" fill="#78c9ae" opacity=".18"/>
+  <rect x="500" y="332" width="135" height="42" rx="13" fill="#173d38"/><circle cx="520" cy="353" r="5" fill="#57d2ac"/><rect x="534" y="349" width="77" height="7" rx="4" fill="#b3d8ca"/>
+</svg>

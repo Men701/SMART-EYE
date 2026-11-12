@@ -1,0 +1,117 @@
+# SmartEye — PostgreSQL primary + standby (streaming replication) + API + Nginx
+name: smarteye-v2
+
+x-postgres-env: &pg-env
+  POSTGRES_USER: smarteye
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smarteye_pass}
+  POSTGRES_DB: smarteye
+  TZ: UTC
+
+services:
+  postgres_primary:
+    image: postgres:17-alpine
+    container_name: smarteye-postgres-primary
+    environment:
+      <<: *pg-env
+      PGDATA: /var/lib/postgresql/data/pgdata
+      REPLICATOR_PASSWORD: ${REPLICATOR_PASSWORD:-repl_pass}
+    command: >
+      postgres
+      -c wal_level=replica
+      -c max_wal_senders=10
+      -c max_replication_slots=10
+      -c hot_standby=on
+      -c wal_keep_size=256MB
+      -c synchronous_commit=on
+    volumes:
+      - pg_primary:/var/lib/postgresql/data
+      - ./db/primary-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smarteye -d smarteye"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  postgres_standby:
+    image: postgres:17-alpine
+    container_name: smarteye-postgres-standby
+    depends_on:
+      postgres_primary:
+        condition: service_healthy
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+      PRIMARY_HOST: postgres_primary
+      PRIMARY_PORT: "5432"
+      REPLICATOR_USER: replicator
+      REPLICATOR_PASSWORD: ${REPLICATOR_PASSWORD:-repl_pass}
+      REPLICATION_SLOT: standby_slot
+      TZ: UTC
+    volumes:
+      - pg_standby:/var/lib/postgresql/data
+      - ./db/standby-entrypoint.sh:/usr/local/bin/standby-entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/standby-entrypoint.sh"]
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smarteye -d smarteye"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: smarteye-api
+    environment:
+      WRITE_DB_URL: postgresql+psycopg://smarteye:${POSTGRES_PASSWORD:-smarteye_pass}@postgres_primary:5432/smarteye
+      READ_DB_URL: postgresql+psycopg://smarteye:${POSTGRES_PASSWORD:-smarteye_pass}@postgres_standby:5432/smarteye
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-please-32-bytes-minimum}
+      PHONE_HMAC_KEY: ${PHONE_HMAC_KEY:-dev-only-phone-hmac-key-change-me}
+      INGEST_KEY: ${INGEST_KEY:-dev-only-ingest-key-change-me}
+      FIELD_ENC_KEY: ${FIELD_ENC_KEY:-}
+      WA_BUSINESS_NUMBER: ${WA_BUSINESS_NUMBER:-77000000000}
+      SESSION_COOKIE: se_app_sid
+      SESSION_TTL_HOURS: "12"
+      SEED_DEMO: "1"
+      ENABLE_RLS: ${ENABLE_RLS:-0}
+      ESCALATE_AFTER_SEC: "45"
+      AUTO_GENERATE_EVENTS: ${AUTO_GENERATE_EVENTS:-0}
+      GITHUB_REPOSITORY_URL: ${GITHUB_REPOSITORY_URL:-}
+      TZ: UTC
+    depends_on:
+      postgres_primary:
+        condition: service_healthy
+      postgres_standby:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: smarteye-web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8082:80"
+    restart: unless-stopped
+
+volumes:
+  pg_primary:
+    name: smarteye-v2_pg_primary_v17
+  pg_standby:
+    name: smarteye-v2_pg_standby_v17
