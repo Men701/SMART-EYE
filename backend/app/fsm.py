@@ -21,6 +21,7 @@ ITEM_STATUS = {
     "returned": set(),
     "disposed": set(),
     "transferred": set(),
+    "discarded": set(),
 }
 
 CASE_STATUS = {

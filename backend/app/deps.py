@@ -27,7 +27,7 @@ def create_session(db: Session, user: User, request: Request, response: Response
     ))
     user.last_login_at = utcnow()
     response.set_cookie(
-        SESSION_COOKIE, token, httponly=True, secure=False, samesite="lax",
+        SESSION_COOKIE, token, httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite="lax",
         max_age=settings.SESSION_TTL_HOURS * 3600, path="/",
     )
 

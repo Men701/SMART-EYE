@@ -17,11 +17,14 @@ class Settings:
     # --- дерекқор: жазу = primary, оқу = standby (Hot Standby, read-only)
     WRITE_DB_URL: str = _env("WRITE_DB_URL") or _env("DATABASE_URL") or f"sqlite:///{DATA_DIR/'smarteye.db'}"
     READ_DB_URL: str = _env("READ_DB_URL") or _env("WRITE_DB_URL") or _env("DATABASE_URL") or f"sqlite:///{DATA_DIR/'smarteye.db'}"
+    PRIMARY_DB_URL: str = _env("PRIMARY_DB_URL") or _env("WRITE_DB_URL") or _env("DATABASE_URL") or f"sqlite:///{DATA_DIR/'smarteye.db'}"
+    STANDBY_DB_URL: str = _env("STANDBY_DB_URL") or _env("READ_DB_URL") or _env("WRITE_DB_URL") or _env("DATABASE_URL") or f"sqlite:///{DATA_DIR/'smarteye.db'}"
 
     # --- қауіпсіздік
     SECRET_KEY: str = _env("SECRET_KEY", "dev-only-change-me")
     PHONE_HMAC_KEY: str = _env("PHONE_HMAC_KEY", "dev-only-phone-hmac-key")
     SESSION_COOKIE: str = _env("SESSION_COOKIE", "se_app_sid")
+    SESSION_COOKIE_SECURE: bool = _env("SESSION_COOKIE_SECURE", "0") == "1"
     SESSION_TTL_HOURS: int = int(_env("SESSION_TTL_HOURS", "12"))
     # Edge → сервер ингест кілті. SECRET_KEY-тен БӨЛЕК (JWT құпиясын ағызбау үшін).
     INGEST_KEY: str = _env("INGEST_KEY", "dev-only-ingest-key-change-me")
@@ -37,7 +40,8 @@ class Settings:
     AUTO_GENERATE_EVENTS: bool = _env("AUTO_GENERATE_EVENTS", "0") == "1"
 
     # WhatsApp-reverse верификация: нақты webhook жоқ, демо-симуляция тек демо-режимде қосылады
-    DEMO_VERIFY: bool = _env("SEED_DEMO", "1") == "1"
+    DEMO_VERIFY: bool = (_env("SEED_DEMO", "1") == "1"
+                         and _env("PUBLIC_TUNNEL_ENABLED", "0") != "1")
     WA_BUSINESS_NUMBER: str = _env("WA_BUSINESS_NUMBER", "77000000000")
 
     # --- лимиттер (алаяқтық/спам)
@@ -47,6 +51,9 @@ class Settings:
 
     # --- басқа
     SEED_DEMO: bool = _env("SEED_DEMO", "1") == "1"
+    PUBLIC_TUNNEL_ENABLED: bool = _env("PUBLIC_TUNNEL_ENABLED", "0") == "1"
+    ADMIN_EMAIL: str = _env("ADMIN_EMAIL", "owner@smarteye.kz").strip().lower()
+    ADMIN_PASSWORD: str = _env("ADMIN_PASSWORD", "")
     ENABLE_RLS: bool = _env("ENABLE_RLS", "0") == "1"
     CORS_ORIGINS: list[str] = [o for o in (_env("CORS_ORIGINS", "") or "").split(",") if o]
     GITHUB_REPOSITORY_URL: str = _env("GITHUB_REPOSITORY_URL", "") or ""

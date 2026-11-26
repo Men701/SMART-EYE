@@ -35,8 +35,8 @@ def _make_engine(url: str, readonly: bool) -> Engine:
     return create_engine(url, **kwargs)
 
 
-write_engine = _make_engine(settings.WRITE_DB_URL, readonly=False)
-read_engine = _make_engine(settings.READ_DB_URL, readonly=True)
+write_engine = _make_engine(settings.PRIMARY_DB_URL, readonly=False)
+read_engine = _make_engine(settings.STANDBY_DB_URL, readonly=True)
 
 WriteSession = sessionmaker(bind=write_engine, expire_on_commit=False, class_=Session)
 ReadSession = sessionmaker(bind=read_engine, expire_on_commit=False, class_=Session)
@@ -172,3 +172,11 @@ def replication_lag_seconds() -> float | None:
 
 def _safe_url(url: str) -> str:
     return url
+
+
+def health_info() -> dict:
+    """Қозғалтқыштардың күйі — /health эндпоинті үшін."""
+    return {
+        "primary": ping(write_engine),
+        "standby": ping(read_engine),
+    }

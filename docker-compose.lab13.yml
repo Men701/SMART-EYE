@@ -1,0 +1,38 @@
+# SmartEye Lab 13 — public preview through a temporary Cloudflare Quick Tunnel.
+# Use with docker-compose.yml and docker-compose.lab12.yml; DB volumes remain unchanged.
+name: smarteye-v2
+
+services:
+  api:
+    environment:
+      PUBLIC_TUNNEL_ENABLED: "1"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-owner@smarteye.kz}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Run scripts/setup-lab13.ps1 first}
+      SESSION_COOKIE_SECURE: "1"
+
+  web:
+    build:
+      args:
+        VITE_DEMO_AUTH: "false"
+
+  web_replica:
+    build:
+      args:
+        VITE_DEMO_AUTH: "false"
+
+  static-assets-init:
+    environment:
+      VITE_DEMO_AUTH: "false"
+
+  nginx:
+    expose:
+      - "8080"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: smarteye-cloudflared
+    command: ["tunnel", "--no-autoupdate", "--url", "http://nginx:8080"]
+    depends_on:
+      nginx:
+        condition: service_healthy
+    restart: unless-stopped

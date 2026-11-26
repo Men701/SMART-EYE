@@ -17,6 +17,7 @@ import Users from "./pages/Users";
 import Audit from "./pages/Audit";
 import Settings from "./pages/Settings";
 import { CustomersAdmin, MarketProducts, OfficesAdmin, SurveysAdmin } from "./pages/MarketAdmin";
+import ProjectPassport from "./pages/ProjectPassport";
 
 type AuthState = { me: Me | null; loading: boolean; refresh: () => Promise<void>; logout: () => Promise<void> };
 const AuthCtx = createContext<AuthState>({ me: null, loading: true, refresh: async () => {}, logout: async () => {} });
@@ -55,6 +56,7 @@ const NAV = [
   { to: "/offices", icon: "camera", key: "nav.offices", roles: ["owner", "manager"] },
   { to: "/customers", icon: "users", key: "nav.customers", roles: ["owner", "manager"] },
   { to: "/surveys", icon: "cases", key: "nav.surveys", roles: ["owner", "manager"] },
+  { to: "/project-profile", icon: "lab", key: "nav.project", roles: ["owner"] },
   { to: "/audit", icon: "audit", key: "nav.audit", roles: ["owner", "manager"] },
   { to: "/settings", icon: "settings", key: "nav.settings", roles: ["owner", "manager", "cashier", "guard"] },
 ];
@@ -164,6 +166,7 @@ function Gate() {
         <Route path="/offices" element={<AdminOnly><OfficesAdmin /></AdminOnly>} />
         <Route path="/customers" element={<AdminOnly><CustomersAdmin /></AdminOnly>} />
         <Route path="/surveys" element={<AdminOnly><SurveysAdmin /></AdminOnly>} />
+        <Route path="/project-profile" element={<OwnerOnly><ProjectPassport /></OwnerOnly>} />
         <Route path="/audit" element={<Audit />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
@@ -175,6 +178,11 @@ function Gate() {
 function AdminOnly({ children }: { children: React.ReactNode }) {
   const { me } = useAuth();
   return me && ["owner", "manager"].includes(me.user.role) ? <>{children}</> : <Navigate to="/dashboard" replace />;
+}
+
+function OwnerOnly({ children }: { children: React.ReactNode }) {
+  const { me } = useAuth();
+  return me?.user.role === "owner" ? <>{children}</> : <Navigate to="/dashboard" replace />;
 }
 
 function CustomerRedirect() {

@@ -24,14 +24,14 @@ function Hero() {
           <h1 className="lp-h1" style={{ marginTop: 18 }}>{t("l.h1")}</h1>
           <p className="lp-lead">{t("l.lead")}</p>
           <div className="lp-cta">
-            <a className="btn btn-primary btn-lg" href="/catalog">Қызметтер каталогы <Icon name="chevron" size={17} /></a>
+            <a className="btn btn-lg btn-ghost" href="/catalog" style={{ color: "#AAB8C3" }}>Қызметтер каталогы</a>
             <a className="btn btn-lg btn-ghost" href="#ai-demo" style={{ color: "#AAB8C3" }}>ИИ демо сценарийі</a>
-            <a className="btn btn-lg btn-ghost" href="/find/astana-1" style={{ color: "#AAB8C3" }}>Жоғалған затты іздеу</a>
+            <a className="btn btn-primary btn-lg" href="/find/astana-1">{t("l.cta1")} <Icon name="chevron" size={17} /></a>
             <a className="btn btn-lg" href="/app/" style={{ background: "transparent", borderColor: "#33404F", color: "#E6EAF0" }}>
               {t("l.cta2")}
             </a>
-          <a className="btn btn-lg btn-ghost" href="/lab/" style={{ color: "#98A2B3" }}>Жүйе күйі</a>
           </div>
+          <a className="lp-lab-link" href="/lab/">LAB 10 · репликация</a>
         </div>
 
         <StoreScene />
@@ -126,8 +126,12 @@ function StoreScene() {
 }
 
 function Shot() {
-  const [events, setEvents] = useState<DemoEvent[]>(() => DEMO_EVENTS.slice(0, 3).map((event, id) => ({ ...event, id })));
-  const [pendingCount, setPendingCount] = useState(3);
+  const [events, setEvents] = useState<DemoEvent[]>(() => [
+    { ...DEMO_EVENTS[3], id: 0 },
+    { ...DEMO_EVENTS[0], id: 1 },
+    { ...DEMO_EVENTS[1], id: 2 },
+  ]);
+  const [pendingCount, setPendingCount] = useState(4);
 
   useEffect(() => {
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -138,7 +142,7 @@ function Shot() {
 
     let isVisible = false;
     let timer: number | undefined;
-    let nextEventId = 3;
+    let nextEventId = 4;
     const syncPlayback = () => {
       if (!isVisible || document.hidden || motionPreference.matches) {
         if (timer !== undefined) window.clearInterval(timer);
@@ -195,7 +199,7 @@ function Shot() {
             color: i === 1 ? "#2DD4BF" : "#98A2B3", background: i === 1 ? "#10312F" : "transparent", marginBottom: 2,
           }}>
             <span style={{ width: 5, height: 5, borderRadius: 9, background: "currentColor", opacity: .7 }} />{x}
-            {i === 1 && <span style={{ marginLeft: "auto", background: "#2E1113", color: "#F87171", fontSize: 9, padding: "1px 5px", borderRadius: 9 }}>{pendingCount}</span>}
+            {i === 1 && <span style={{ marginLeft: "auto", background: "#2E1113", color: "#F87171", fontSize: 9, padding: "1px 5px", borderRadius: 9 }}>3</span>}
           </div>
         ))}
       </div>
@@ -330,7 +334,7 @@ function Landing() {
           <a href="#pricing" className="small" style={{ color: "#98A2B3" }}>{t("l.nav.pricing")}</a>
           <a href="/catalog" className="small" style={{ color: "#98A2B3" }}>Қызметтер</a>
           <a href="/contacts" className="small" style={{ color: "#98A2B3" }}>Байланыс</a>
-          <a href="/lab/" className="small" style={{ color: "#98A2B3" }}>Жүйе күйі</a>
+          <a href="/lab/" className="small" style={{ color: "#98A2B3" }}>LAB 10</a>
         </div>
         <a className="btn btn-sm" href="/app/" style={{ background: "#151A22", borderColor: "#33404F", color: "#E6EAF0" }}>{t("l.nav.login")}</a>
       </nav>
@@ -400,7 +404,9 @@ function Landing() {
           <span className="grow">{t("l.foot")}</span>
           <a href="/app/" style={{ color: "#98A2B3" }}>app.smarteye.kz</a>
           <a href="/find/astana-1" style={{ color: "#98A2B3" }}>find.smarteye.kz</a>
-          <a href="/lab/" style={{ color: "#98A2B3" }}>Жүйе күйі</a>
+          <a href="/catalog" style={{ color: "#98A2B3" }}>Қызметтер</a>
+          <a href="/contacts" style={{ color: "#98A2B3" }}>Байланыс</a>
+          <a href="/lab/" style={{ color: "#98A2B3" }}>LAB 10</a>
           <a href="/api/docs" style={{ color: "#98A2B3" }}>OpenAPI</a>
         </div>
       </footer>

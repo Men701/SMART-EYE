@@ -6,4 +6,5 @@ npm install --no-audit --no-fund
 npm run build
 mkdir -p /srv/static/assets
 cp -r /app/dist/assets/* /srv/static/assets/
+cp /app/frontend/src/shared/theme.css /srv/static/style.css
 echo ">> Static assets copied to /srv/static/assets"

@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import (JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer,
-                        String, Text, UniqueConstraint)
+                        Numeric, String, Text, UniqueConstraint)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -378,3 +378,55 @@ class LabelRevision(Base):
     reason: Mapped[str] = mapped_column(String(64), default="")
     actor_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class ProjectProfile(Base):
+    """SmartEye Lab 13 business case; a single editable project record."""
+    __tablename__ = "project_profile"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    project_name: Mapped[str] = mapped_column(String(120))
+    slogan: Mapped[str] = mapped_column(String(180))
+    problem_solution: Mapped[str] = mapped_column(Text)
+    target_audience: Mapped[str] = mapped_column(Text)
+    market_trend: Mapped[str] = mapped_column(Text)
+    market_sources: Mapped[str] = mapped_column(Text)
+    market_year: Mapped[int] = mapped_column(Integer, default=2026)
+    sizing_source: Mapped[str] = mapped_column(Text, default="")
+    sizing_method: Mapped[str] = mapped_column(Text, default="")
+    customers: Mapped[int] = mapped_column(Integer, default=0)
+    annual_value_kzt: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
+    sam_share_pct: Mapped[float] = mapped_column(Numeric(6, 2), default=0)
+    som_share_pct: Mapped[float] = mapped_column(Numeric(6, 2), default=0)
+    interview_count: Mapped[int] = mapped_column(Integer, default=0)
+    interview_summary: Mapped[str] = mapped_column(Text, default="")
+    mvp_decision: Mapped[str] = mapped_column(String(8), default="build")
+    mvp_reasoning: Mapped[str] = mapped_column(Text, default="")
+    next_metric: Mapped[str] = mapped_column(Text, default="")
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_project_profile_singleton"),
+        CheckConstraint("customers >= 0", name="ck_project_customers_nonnegative"),
+        CheckConstraint("annual_value_kzt >= 0", name="ck_project_annual_value_nonnegative"),
+        CheckConstraint("sam_share_pct BETWEEN 0 AND 100", name="ck_project_sam_share"),
+        CheckConstraint("som_share_pct BETWEEN 0 AND 100", name="ck_project_som_share"),
+        CheckConstraint("interview_count >= 0", name="ck_project_interview_count"),
+        CheckConstraint("mvp_decision IN ('build','pivot','stop')", name="ck_project_decision"),
+    )
+
+
+class ProjectCompetitor(Base):
+    """Source-linked alternatives recorded with the SmartEye project profile."""
+    __tablename__ = "project_competitors"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("project_profile.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=1)
+    name: Mapped[str] = mapped_column(String(120))
+    features: Mapped[str] = mapped_column(Text)
+    price: Mapped[str] = mapped_column(String(240))
+    access: Mapped[str] = mapped_column(String(240))
+    strengths: Mapped[str] = mapped_column(Text)
+    weaknesses: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(String(500))
+    checked_at: Mapped[str] = mapped_column(String(10), default="2026-11-26")

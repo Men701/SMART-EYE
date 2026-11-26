@@ -81,7 +81,7 @@ services:
       ENABLE_RLS: ${ENABLE_RLS:-0}
       ESCALATE_AFTER_SEC: "45"
       AUTO_GENERATE_EVENTS: ${AUTO_GENERATE_EVENTS:-0}
-      GITHUB_REPOSITORY_URL: ${GITHUB_REPOSITORY_URL:-}
+      GITHUB_REPOSITORY_URL: ${GITHUB_REPOSITORY_URL:-https://github.com/Men701/SMART-EYE}
       TZ: UTC
     depends_on:
       postgres_primary:

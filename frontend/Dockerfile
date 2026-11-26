@@ -1,6 +1,8 @@
 # --- build ---
 FROM node:20-alpine AS build
 WORKDIR /app
+ARG VITE_DEMO_AUTH=true
+ENV VITE_DEMO_AUTH=$VITE_DEMO_AUTH
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm install --no-audit --no-fund
 COPY frontend/ ./

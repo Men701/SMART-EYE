@@ -4,6 +4,9 @@ import "../shared/theme.css";
 import { api, ApiError, LabStatus } from "../shared/api";
 import { fmtDateTime } from "../shared/format";
 import { Icon, Providers, useI18n } from "../shared/ui";
+import { ClusterMonitor } from "./ClusterMonitor";
+
+const DEMO_AUTH_ENABLED = import.meta.env.VITE_DEMO_AUTH === "true";
 
 const CATEGORIES: { key: string; label: string }[] = [
   { key: "phone", label: "Телефон" }, { key: "bag", label: "Сөмке" }, { key: "wallet", label: "Әмиян" },
@@ -189,6 +192,8 @@ function LabPage() {
             hint="Жедел қосалқы сервер · тек оқу · порт 5433" lag={status?.lag_seconds} />
         </div>
 
+        <ClusterMonitor />
+
         {mode === "single_node_demo" && (
           <div className="notice info" style={{ background: "#EAF2FF", color: "#1D4ED8" }}>
             <Icon name="db" size={16} />
@@ -210,12 +215,12 @@ function LabPage() {
             <div className="col" style={{ gap: 12, marginTop: 14, alignItems: "flex-start" }}>
               <div className="notice warn" style={{ width: "100%" }}>
                 <Icon name="shield" size={16} />
-                <span>Тізімді көру және өзгерту үшін жүйеге кіріңіз. Демо нұсқасында бір батырмамен кіруге болады.</span>
+                <span>{DEMO_AUTH_ENABLED ? "Тізімді көру және өзгерту үшін жүйеге кіріңіз. Демо нұсқасында бір батырмамен кіруге болады." : "Тізімді көру және өзгерту үшін әкімші аккаунтымен жүйеге кіріңіз."}</span>
               </div>
               <div className="row wrap" style={{ gap: 8 }}>
-                <button className="btn btn-primary" disabled={busy} onClick={() => void demoLogin()}>
+                {DEMO_AUTH_ENABLED && <button className="btn btn-primary" disabled={busy} onClick={() => void demoLogin()}>
                   <Icon name="shield" size={16} /> Демо иесі ретінде кіру
-                </button>
+                </button>}
                 <a className="btn" href="/app/">Кіру бетіне өту</a>
               </div>
             </div>
@@ -265,7 +270,7 @@ function LabPage() {
             <div style={{ padding: 20 }} className="col"><div className="skel" style={{ height: 40 }} /></div>
           ) : items.length === 0 ? (
             <div className="tbl-empty" style={{ color: "#64748B" }}>
-              {needLogin ? "Жүйеге кіру қажет — жоғарыдағы «Демо иесі ретінде кіру» батырмасын басыңыз." : "Әзірге тіркелген зат жоқ."}
+              {needLogin ? (DEMO_AUTH_ENABLED ? "Жүйеге кіру қажет — жоғарыдағы «Демо иесі ретінде кіру» батырмасын басыңыз." : "Жүйеге кіру үшін әкімші аккаунтын пайдаланыңыз.") : "Әзірге тіркелген зат жоқ."}
             </div>
           ) : (
             <div className="table-wrap">

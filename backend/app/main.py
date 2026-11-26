@@ -6,6 +6,7 @@ import hmac
 import logging
 import os
 import secrets
+import socket
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -15,10 +16,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
-from .db import IS_POSTGRES, write_engine, write_session
+from .db import IS_POSTGRES, write_engine, write_session, health_info
 from .models import Base
 from .routers import (audit, auth, cameras, cases, dashboard, events, inventory,
-                      items, lab, media, meta, users, marketplace)
+                      items, lab, media, meta, users, marketplace, project)
+from .project_seed import ensure_project_profile, ensure_public_admin
 from .seed import ensure_demo_inventory, seed_if_empty, seed_marketplace
 from .services import escalate_pending, refresh_demo_heartbeats, simulate_event
 
@@ -94,6 +96,7 @@ async def demo_generator() -> None:
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(write_engine)
     apply_sql_files()
+    ensure_project_profile()
     if settings.SEED_DEMO:
         try:
             res = seed_if_empty()
@@ -107,6 +110,8 @@ async def lifespan(app: FastAPI):
                 log.info("Демо тауарлар мен қызметкерлер: %s", inventory_res)
         except Exception as exc:  # noqa: BLE001
             log.exception("seed қатесі: %s", exc)
+    if settings.PUBLIC_TUNNEL_ENABLED:
+        ensure_public_admin()
     tasks = []
     if settings.START_SWEEPER:
         tasks.append(asyncio.create_task(sweeper()))
@@ -153,18 +158,30 @@ async def security_headers(request: Request, call_next):
 
 
 @app.get("/api/health")
-def health():
-    return {"ok": True, "postgres": IS_POSTGRES, "version": "1.0.0"}
+def health(request: Request):
+    h = health_info()
+    p = h["primary"]
+    s = h["standby"]
+    healthy = bool(p.get("ok")) and bool(s.get("ok"))
+    return JSONResponse({
+        "status": "ok" if healthy else "degraded",
+        "instance": request.headers.get("x-web-instance") or os.getenv("HOSTNAME", socket.gethostname()),
+        "primary_recovery": bool(p.get("recovery", False)),
+        "standby_recovery": bool(s.get("recovery", False)),
+        "ok": healthy,
+        "postgres": IS_POSTGRES,
+        "version": "1.0.0",
+    }, status_code=200 if healthy else 503)
 
 
 @app.get("/health")
-def health_alias():
-    return health()
+def health_alias(request: Request):
+    return health(request)
 
 
 for r in (auth.router, meta.router, dashboard.router, events.router, cameras.router,
           items.router, inventory.router, cases.staff, cases.public, lab.router, audit.router,
-          users.router, media.router, marketplace.router):
+          users.router, media.router, marketplace.router, project.router):
     app.include_router(r)
 
 

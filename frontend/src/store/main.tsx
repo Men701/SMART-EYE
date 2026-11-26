@@ -217,10 +217,26 @@ function SurveyPage() {
 
 function ContactsPage() {
   const [offices, setOffices] = useState<Office[]>([]);
+  const [officesLoaded, setOfficesLoaded] = useState(false);
   const [github, setGithub] = useState<string | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => { Promise.all([api.get<{items: Office[] }>("/api/marketplace/offices"), api.get<{github_url: string | null}>("/api/marketplace/config")])
-    .then(([officeData, config]) => { setOffices(officeData.items); setGithub(config.github_url); }).catch((reason) => setError(errorText(reason))); }, []);
+  useEffect(() => {
+    void api.get<{items: Office[] }>("/api/marketplace/offices")
+      .then((officeData) => setOffices(officeData.items))
+      .catch((reason) => setError(errorText(reason)))
+      .finally(() => setOfficesLoaded(true));
+    void api.get<{github_url: string | null}>("/api/marketplace/config")
+      .then((config) => setGithub(config.github_url))
+      .catch((reason) => setError(errorText(reason)));
+  }, []);
+  const contactPhone = "+7 707 511 0430";
+  const contactTelegram = "https://t.me/bekontixrs";
+  const shareUrl = ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    ? "https://github.com/Men701/SMART-EYE"
+    : `${window.location.origin}/contacts`;
+  const shareText = `SmartEye байланысы: ${contactPhone}, Telegram: @bekontixrs.`;
+  const telegramShare = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+  const whatsappShare = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
   return <Shell><main className="contacts-page"><div className="form-intro"><span className="eyebrow">БІЗБЕН БАЙЛАНЫСЫҢЫЗ</span><h1>Кеңес беру кеңселері</h1><p>Кеңес немесе жеке ұсыныс алу үшін жақын кеңсеге хабарласыңыз.</p></div>
     {error && <div className="form-message error">{error}</div>}
     <div className="office-grid">{offices.map((office) => {
@@ -230,11 +246,22 @@ function ContactsPage() {
       const directions = `https://www.openstreetmap.org/?mlat=${office.latitude}&mlon=${office.longitude}#map=16/${office.latitude}/${office.longitude}`;
       return <article className="office-card" key={office.id}><div className="office-map"><iframe title={`${office.name} картасы`} src={map} loading="lazy" referrerPolicy="no-referrer" /></div>
         <div className="office-info"><span className="eyebrow">КЕҢЕС БЕРУ ОРНЫ</span><h2>{office.name}</h2><p>{office.address}</p>
-          <a href={`tel:${office.phone.replace(/[^+\d]/g, "")}`}>☎ {office.phone}</a><a href={`mailto:${office.email}`}>✉ {office.email}</a>
+          <a href={`tel:${contactPhone.replace(/[^+\d]/g, "")}`}>☎ {contactPhone}</a>
+          {office.email?.trim() && <a href={`mailto:${office.email}`}>✉ {office.email}</a>}
           <a className="text-link" href={directions} target="_blank" rel="noreferrer">Картадан ашу ↗</a></div></article>;
     })}</div>
+    {officesLoaded && offices.length === 0 && <div className="empty-state">Кеңсе ақпараты әзірге қолжетімсіз.</div>}
     <div className="github-card"><div><span className="eyebrow">БАСТАПҚЫ КОД</span><h2>SmartEye GitHub репозиторийі</h2><p>{github ? "Жобаның кодын және іске қосу нұсқаулығын қараңыз." : "GitHub-қа жариялаған соң репозиторий адресін конфигурацияға енгізіңіз."}</p></div>
       {github ? <a className="shop-button shop-button-dark" href={github} target="_blank" rel="noreferrer">GitHub-ты ашу ↗</a> : <span className="github-pending">Сілтеме кейін қосылады</span>}</div>
+    <section className="detail-panel" style={{ marginTop: 24 }}><span className="eyebrow">РЕСМИ БАЙЛАНЫС ЖӘНЕ ӘЛЕУМЕТТІК ЖЕЛІЛЕР</span><h2>SmartEye-мен хабарласыңыз</h2>
+      <p className="small-muted">Қоңырау шалыңыз, Telegram-ға жазыңыз немесе SmartEye сілтемесін бөлісіңіз.</p>
+      <div className="row wrap" style={{ marginTop: 16 }}>
+        <a className="shop-button shop-button-primary" href={`tel:${contactPhone.replace(/[^+\d]/g, "")}`}>☎ {contactPhone}</a>
+        <a className="shop-button shop-button-outline" href={contactTelegram} target="_blank" rel="noreferrer">Telegram · @bekontixrs ↗</a>
+        <a className="shop-button shop-button-primary" href={telegramShare} target="_blank" rel="noreferrer">Telegram арқылы бөлісу ↗</a>
+        <a className="shop-button shop-button-outline" href={whatsappShare} target="_blank" rel="noreferrer">WhatsApp арқылы бөлісу ↗</a>
+      </div>
+    </section>
   </main></Shell>;
 }
 

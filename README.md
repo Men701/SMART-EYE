@@ -60,12 +60,9 @@ docker compose ps
 - Сауалнама: қызмет, 1–5 баға, пайдалану ниеті және пікір. Жіберу үшін тіркелу қажет.
 - Байланыстар: Астана мен Алматыдағы шамамен көрсетілген кеңселер, телефон, email және OpenStreetMap картасы.
 - Әкімші панелі: қызметті құру/өңдеу/жариялау/жасыру; кеңселерді CRUD ету; тіркелген клиенттерді және сүзгіленетін сауалнама жауаптарын көру.
-- ИИ сценарийінің анимациясы: затты қалдыру және басқа уақытша тректің жақындау жағдайларын көрсетеді. Кірген әкімші/менеджер демо оқиғаны primary-ге тіркей алады; анимация нақты камера детекторы емес.
 - Рұқсат: қызметкерлер тізімі мен клиенттер тізімі құпиясөзді және hash-ті қайтармайды. Әкімшілік API серверде `owner` немесе `manager` рөлін тексереді.
 - Қауіпсіздік: параметрленген SQL, сұрау валидациясы, rate limit, CSRF double-submit тексеруі, HttpOnly сессия cookie.
 - Сақтау: PostgreSQL primary және standby деректері бөлек Docker volume ішінде сақталады.
-
-ИИ демоның шектеулері мен келесі камера PoC кезеңдері [docs/ai-simulator.md](docs/ai-simulator.md) құжатында берілген.
 
 ## Репликацияны қарау
 
@@ -84,10 +81,18 @@ docker compose restart
 
 `docker compose down -v` командасы дерекқор volume-дарын да өшіреді; деректерді сақтағыңыз келсе, оны қолданбаңыз.
 
-## GitHub-қа өзіңіз жариялау
+## GitHub репозиторийі
 
-Бұл бумаға GitHub push жасалмайды. Репозиторий жасағаннан кейін оның URL-ін `.env` ішіндегі `GITHUB_REPOSITORY_URL` мәніне қойып, `docker compose up -d --build api web` орындаңыз. Сілтеме `/contacts` бетіндегі GitHub бөлігінде шығады. `.env` файлында құпия мәндер болуы мүмкін; `.gitignore` оны commit-ке қоспайды. Репозиторийге осы жобаның бумасынан `README.md`, `backend`, `frontend`, `db`, `infra`, `docker-compose.yml` және `.env.example` қосыңыз.
+[Men701/SMART-EYE](https://github.com/Men701/SMART-EYE) · Clone: `https://github.com/Men701/SMART-EYE.git`. Сілтеме `/contacts` бетіндегі GitHub бөлігінде көрсетіледі. `.env` файлындағы құпия мәндерді репозиторийге қоспаңыз.
 
 ## Ескерту
 
 Compose PostgreSQL 17 образын қолданады. PostgreSQL 16-дағы бастапқы деректер PostgreSQL 17-ге логикалық көшірілді. Бұрынғы `smarteye-v2_pg_primary` және `smarteye-v2_pg_standby` томдары өзгеріссіз сақталған; PostgreSQL 17 үшін `smarteye-v2_pg_primary_v17` және `smarteye-v2_pg_standby_v17` томдары қолданылады. Қосымша көшірме `smarteye-v2_pg_migration_backup` Docker томында сақталған. Деректерді сақтау үшін `docker compose down -v` командасын орындамаңыз.
+
+## Lab 12
+
+Nginx reverse proxy, HTTPS, екі web данасы және тексеру қадамдары: [README.LAB12.md](README.LAB12.md).
+
+## Lab 13
+
+Жоба паспорты, дереккөздері көрсетілген нарық талдауы, owner-only админ беті және Cloudflare Quick Tunnel арқылы уақытша HTTPS жариялау: [README.LAB13.md](README.LAB13.md).

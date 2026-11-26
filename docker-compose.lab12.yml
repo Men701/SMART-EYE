@@ -1,0 +1,112 @@
+# SmartEye Lab 12 — Nginx Reverse Proxy + TLS + Load Balancer (2 web данасы)
+# Қолдану: docker compose -f docker-compose.yml -f docker-compose.lab12.yml up -d --build
+# Бұл файлды орындыны 11-жұмысқа docker-compose.yml-ді өЗГЕРТМЕЙ, тек жаңа сервистер қосады.
+
+name: smarteye-v2
+
+x-web-base: &web-base
+  build:
+    context: .
+    dockerfile: frontend/Dockerfile
+    args:
+      VITE_DEMO_AUTH: "true"
+  container_name: smarteye-web
+  restart: unless-stopped
+  depends_on:
+    api:
+      condition: service_healthy
+  expose:
+    - "80"
+  ports: !override []
+  environment:
+    SECRET_KEY: ${SECRET_KEY:-smarteye-shared-secret-key-lab12}
+    WRITE_DB_URL: ${WRITE_DB_URL:-postgresql+psycopg://smarteye:${POSTGRES_PASSWORD:-smarteye_pass}@postgres_primary:5432/smarteye}
+    READ_DB_URL: ${READ_DB_URL:-postgresql+psycopg://smarteye:${POSTGRES_PASSWORD:-smarteye_pass}@postgres_standby:5432/smarteye}
+    PRIMARY_DB_URL: ${PRIMARY_DB_URL:-postgresql+psycopg://smarteye:${POSTGRES_PASSWORD:-smarteye_pass}@postgres_primary:5432/smarteye}
+    STANDBY_DB_URL: ${STANDBY_DB_URL:-postgresql+psycopg://smarteye:${POSTGRES_PASSWORD:-smarteye_pass}@postgres_standby:5432/smarteye}
+    SESSION_COOKIE: se_app_sid
+    SESSION_TTL_HOURS: "12"
+    SEED_DEMO: "1"
+    GITHUB_REPOSITORY_URL: ${GITHUB_REPOSITORY_URL:-https://github.com/Men701/SMART-EYE}
+    TZ: UTC
+  healthcheck:
+    test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/healthz"]
+    interval: 5s
+    timeout: 3s
+    retries: 15
+    start_period: 10s
+
+services:
+  # Lab 12-ге өткенде API мен дерекқор хост порттарына ашылмайды.
+  postgres_primary:
+    ports: !override []
+
+  postgres_standby:
+    ports: !override []
+
+  api:
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    environment:
+      SESSION_COOKIE_SECURE: "1"
+      SEED_DEMO: "1"
+    ports: !override []
+
+  web:
+    <<: *web-base
+    hostname: web-primary-node
+
+  web_replica:
+    <<: *web-base
+    container_name: smarteye-web-replica
+    hostname: web-replica-node
+
+  # Vite статикасын жасап, nginx-proxy тomsына көшіреді.
+  static-assets-init:
+    image: node:20-alpine
+    container_name: smarteye-static-assets-init
+    working_dir: /app
+    environment:
+      VITE_DEMO_AUTH: "true"
+    volumes:
+      - ./frontend:/app/frontend:ro
+      - ./scripts/copy-static-assets.sh:/copy-static-assets.sh:ro
+      - lab12_static_assets:/srv/static
+    entrypoint: ["/bin/sh", "/copy-static-assets.sh"]
+    command: []
+    restart: "no"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: smarteye-nginx-proxy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - lab12_static_assets:/srv/static:ro
+    command:
+      - /bin/sh
+      - -c
+      - |
+        rm -f /var/log/nginx/access.log /var/log/nginx/error.log &&
+        touch /var/log/nginx/access.log /var/log/nginx/error.log &&
+        tail -F /var/log/nginx/access.log /var/log/nginx/error.log &
+        exec nginx -g 'daemon off;'
+    depends_on:
+      static-assets-init:
+        condition: service_completed_successfully
+      web:
+        condition: service_healthy
+      web_replica:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/nginx-health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  lab12_static_assets:
+    name: smarteye-v2_lab12_static_assets

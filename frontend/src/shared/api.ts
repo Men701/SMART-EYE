@@ -6,7 +6,6 @@ const API_ERROR_MESSAGES: Record<string, string> = {
   office_not_found: "Кеңсе табылмады.",
   survey_not_found: "Сауалнама жауабы табылмады.",
   demo_media_unavailable: "Демо сценарийде ашылатын камера жазбасы жоқ.",
-  demo_mode_disabled: "Бұл ортада демо оқиғасын жазу өшірілген.",
   auth_required: "Жүйеге кіру қажет.",
   session_expired: "Жүйеге кіру уақыты аяқталды. Қайта кіріңіз.",
   user_disabled: "Бұл пайдаланушының есептік жазбасы өшірілген.",

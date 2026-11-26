@@ -8,12 +8,13 @@ const DEMO = [
   { role: "cashier", email: "cashier@smarteye.kz", password: "Cashier123!" },
   { role: "guard", email: "guard@smarteye.kz", password: "Guard123!" },
 ];
+const DEMO_AUTH_ENABLED = import.meta.env.VITE_DEMO_AUTH === "true";
 
 export default function Login({ onSuccess }: { onSuccess: () => void }) {
   const { t } = useI18n();
   const { theme, toggle } = useTheme();
-  const [email, setEmail] = useState("owner@smarteye.kz");
-  const [password, setPassword] = useState("Owner123!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [totp, setTotp] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [needTotp, setNeedTotp] = useState(false);
@@ -94,18 +95,18 @@ export default function Login({ onSuccess }: { onSuccess: () => void }) {
           </button>
         </form>
 
-        <div className="hr" style={{ margin: "20px 0 14px" }} />
-        <div className="tiny faint" style={{ marginBottom: 8 }}>{t("login.demo")}</div>
-        <div className="row wrap" style={{ gap: 6 }}>
-          {DEMO.map((d) => (
-            <button key={d.role} className="btn btn-sm" disabled={busy} onClick={() => void demoLogin(d.role)}>
-              {t(`u.${d.role}`)}
-            </button>
-          ))}
-        </div>
-        <p className="tiny faint" style={{ marginTop: 14 }}>
-          Owner123! · Manager123! · Cashier123! · Guard123! — демо-стенд үшін ғана.
-        </p>
+        {DEMO_AUTH_ENABLED && <>
+          <div className="hr" style={{ margin: "20px 0 14px" }} />
+          <div className="tiny faint" style={{ marginBottom: 8 }}>{t("login.demo")}</div>
+          <div className="row wrap" style={{ gap: 6 }}>
+            {DEMO.map((d) => (
+              <button key={d.role} className="btn btn-sm" disabled={busy} onClick={() => void demoLogin(d.role)}>
+                {t(`u.${d.role}`)}
+              </button>
+            ))}
+          </div>
+          <p className="tiny faint" style={{ marginTop: 14 }}>Демо аккаунттар тек жергілікті тест үшін.</p>
+        </>}
       </div>
     </div>
   );

@@ -54,7 +54,7 @@ def demo_login(request: Request, response: Response, role: str = "owner",
                db: Session = Depends(get_write)):
     """Тек демо-стенд: бір басумен кіру (SEED_DEMO=0 болса өшірулі)."""
     from ..config import settings
-    if not settings.SEED_DEMO:
+    if not settings.SEED_DEMO or settings.PUBLIC_TUNNEL_ENABLED:
         raise HTTPException(404, "not_found")
     allowed = {"owner": "owner@smarteye.kz", "manager": "manager@smarteye.kz",
                "cashier": "cashier@smarteye.kz", "guard": "guard@smarteye.kz"}
@@ -91,7 +91,7 @@ def demo_accounts():
 
     Бұрын құпиясөздер SEED_DEMO=0 болғанда да қайтатын — енді 404.
     """
-    if not settings.SEED_DEMO:
+    if not settings.SEED_DEMO or settings.PUBLIC_TUNNEL_ENABLED:
         raise HTTPException(404, "not_found")
     return {"accounts": [
         {"role": "owner", "email": "owner@smarteye.kz", "password": "Owner123!"},
