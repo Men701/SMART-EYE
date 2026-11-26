@@ -11,17 +11,17 @@ if ($health.status -ne "ok" -or -not $health.ok) { throw "/health сау еме�
 if ($health.primary_recovery -ne $false -or $health.standby_recovery -ne $true) {
   throw "Primary/standby рөлдері күтілгендей емес: $($health | ConvertTo-Json -Compress)"
 }
-$nginx = Invoke-WebRequest -Uri "$base/nginx-health" -TimeoutSec 20
+$nginx = Invoke-WebRequest -UseBasicParsing -Uri "$base/nginx-health" -TimeoutSec 20
 if ($nginx.StatusCode -ne 200) { throw "Nginx health: HTTP $($nginx.StatusCode)" }
 $adminStatus = 0
 try {
-  $admin = Invoke-WebRequest -Uri "$base/api/admin/project" -TimeoutSec 20
+  $admin = Invoke-WebRequest -UseBasicParsing -Uri "$base/api/admin/project" -TimeoutSec 20
   $adminStatus = [int]$admin.StatusCode
 } catch {
   if ($_.Exception.Response) { $adminStatus = [int]$_.Exception.Response.StatusCode } else { throw }
 }
 if ($adminStatus -notin @(401, 403)) { throw "Қорғалмаған әкімші API: HTTP $adminStatus" }
-$static = Invoke-WebRequest -Uri "$base/static/style.css" -TimeoutSec 20
+$static = Invoke-WebRequest -UseBasicParsing -Uri "$base/static/style.css" -TimeoutSec 20
 $staticServer = $static.Headers["X-Static-Served-By"]
 if ($static.StatusCode -ne 200 -or $staticServer -notmatch "nginx") {
   throw "Nginx origin static тексерісі өтпеді: HTTP $($static.StatusCode) X-Static-Served-By=$staticServer"
