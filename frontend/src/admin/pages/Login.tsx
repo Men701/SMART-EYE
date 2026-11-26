@@ -37,17 +37,11 @@ export default function Login({ onSuccess }: { onSuccess: () => void }) {
     }
   };
 
-  const demoLogin = async (role: string) => {
-    setBusy(true);
+  const fillDemoCredentials = (account: (typeof DEMO)[number]) => {
+    setEmail(account.email);
+    setPassword(account.password);
+    setNeedTotp(false);
     setErr(null);
-    try {
-      await api.post(`/api/auth/demo-login?role=${role}`);
-      onSuccess();
-    } catch {
-      setErr(t("login.failed"));
-    } finally {
-      setBusy(false);
-    }
   };
 
   return (
@@ -102,7 +96,7 @@ export default function Login({ onSuccess }: { onSuccess: () => void }) {
           </div>
           <div className="row wrap" style={{ gap: 6 }}>
             {DEMO.map((d) => (
-              <button key={d.role} className="btn btn-sm" disabled={busy || !DEMO_AUTH_ENABLED} aria-describedby="demo-login-note" onClick={() => DEMO_AUTH_ENABLED && void demoLogin(d.role)}>
+              <button type="button" key={d.role} className="btn btn-sm" disabled={busy || !DEMO_AUTH_ENABLED} aria-describedby="demo-login-note" onClick={() => DEMO_AUTH_ENABLED && fillDemoCredentials(d)}>
                 {t(`u.${d.role}`)}
               </button>
             ))}

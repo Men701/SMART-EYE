@@ -9,6 +9,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 
 from .audit import append
+from .config import settings
 from .db import write_session
 from .models import (
     AuditLog,
@@ -247,6 +248,49 @@ def seed_if_empty() -> dict:
                flush=False)
         db.flush()
         return {"seeded": True, "store": astana.slug, "items": len(items), "events": len(events)}
+
+
+def restore_local_demo_accounts() -> int:
+    """Keep the four role-picker accounts usable in local Lab 12 only."""
+    if not settings.SEED_DEMO or settings.PUBLIC_TUNNEL_ENABLED:
+        return 0
+
+    accounts = (
+        ("owner", "owner@smarteye.kz", "Owner123!"),
+        ("manager", "manager@smarteye.kz", "Manager123!"),
+        ("cashier", "cashier@smarteye.kz", "Cashier123!"),
+        ("guard", "guard@smarteye.kz", "Guard123!"),
+    )
+    with write_session() as db:
+        store = db.execute(select(Store).order_by(Store.id)).scalars().first()
+        if not store:
+            return 0
+
+        for role, email, password in accounts:
+            user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
+            if not user:
+                user = User(
+                    org_id=store.org_id, store_id=store.id, email=email,
+                    full_name=DEMO_STAFF_LABELS[email], role=role,
+                    password_hash=hash_password(password), is_active=True,
+                )
+                db.add(user)
+                db.flush()
+            else:
+                user.org_id = store.org_id
+                user.store_id = store.id
+                user.role = role
+                user.password_hash = hash_password(password)
+                user.is_active = True
+
+            membership = db.execute(select(Membership).where(
+                Membership.user_id == user.id, Membership.store_id == store.id,
+            )).scalar_one_or_none()
+            if membership:
+                membership.role = role
+            else:
+                db.add(Membership(user_id=user.id, store_id=store.id, role=role))
+    return len(accounts)
 
 
 def ensure_demo_inventory() -> dict:

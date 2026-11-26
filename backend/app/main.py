@@ -21,7 +21,8 @@ from .models import Base
 from .routers import (audit, auth, cameras, cases, dashboard, events, inventory,
                       items, lab, media, meta, users, marketplace, project)
 from .project_seed import ensure_project_profile, ensure_public_admin
-from .seed import ensure_demo_inventory, seed_if_empty, seed_marketplace
+from .seed import (ensure_demo_inventory, restore_local_demo_accounts, seed_if_empty,
+                   seed_marketplace)
 from .services import escalate_pending, refresh_demo_heartbeats, simulate_event
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -108,6 +109,9 @@ async def lifespan(app: FastAPI):
             inventory_res = ensure_demo_inventory()
             if any(inventory_res.values()):
                 log.info("Демо тауарлар мен қызметкерлер: %s", inventory_res)
+            restored_accounts = restore_local_demo_accounts()
+            if restored_accounts:
+                log.info("Local Lab 12 demo role accounts ready: %s", restored_accounts)
         except Exception as exc:  # noqa: BLE001
             log.exception("seed қатесі: %s", exc)
     if settings.PUBLIC_TUNNEL_ENABLED:
