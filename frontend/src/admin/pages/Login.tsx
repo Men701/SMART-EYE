@@ -95,18 +95,20 @@ export default function Login({ onSuccess }: { onSuccess: () => void }) {
           </button>
         </form>
 
-        {DEMO_AUTH_ENABLED && <>
+        <>
           <div className="hr" style={{ margin: "20px 0 14px" }} />
-          <div className="tiny faint" style={{ marginBottom: 8 }}>{t("login.demo")}</div>
+          <div className="tiny faint" id="demo-login-note" style={{ marginBottom: 8 }}>
+            {DEMO_AUTH_ENABLED ? t("login.demo") : "Төрт демо-рөл тек жергілікті Lab 12 режимінде кіреді; Quick Tunnel режимінде қауіпсіздік үшін өшірілген."}
+          </div>
           <div className="row wrap" style={{ gap: 6 }}>
             {DEMO.map((d) => (
-              <button key={d.role} className="btn btn-sm" disabled={busy} onClick={() => void demoLogin(d.role)}>
+              <button key={d.role} className="btn btn-sm" disabled={busy || !DEMO_AUTH_ENABLED} aria-describedby="demo-login-note" onClick={() => DEMO_AUTH_ENABLED && void demoLogin(d.role)}>
                 {t(`u.${d.role}`)}
               </button>
             ))}
           </div>
-          <p className="tiny faint" style={{ marginTop: 14 }}>Демо аккаунттар тек жергілікті тест үшін.</p>
-        </>}
+          {DEMO_AUTH_ENABLED && <p className="tiny faint" style={{ marginTop: 14 }}>Демо аккаунттар тек жергілікті тест үшін.</p>}
+        </>
       </div>
     </div>
   );

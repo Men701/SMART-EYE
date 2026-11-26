@@ -10,15 +10,19 @@ def test_project_profile_is_owner_only(cashier):
     assert cashier.get("/api/admin/project").status_code == 403
 
 
-def test_project_profile_has_three_sourced_alternatives_and_no_fake_sizing(owner):
+def test_project_profile_has_three_sourced_alternatives_and_labeled_market_scenario(owner):
     response = owner.get("/api/admin/project")
     assert response.status_code == 200
     data = response.json()
     assert len(data["competitors"]) >= 3
     assert all(row["source_url"].startswith("https://") for row in data["competitors"])
-    assert data["sizing"]["complete"] is False
-    assert data["sizing"]["tam_kzt"] is None
+    assert data["sizing"]["complete"] is True
+    assert data["sizing"]["tam_kzt"] == 86_177_520_000
+    assert data["sizing"]["sam_kzt"] == 12_926_628_000
+    assert data["sizing"]["som_kzt"] == 129_266_280
     assert data["validation"]["interviews_complete"] is False
+    assert data["profile"]["interview_count"] == 0
+    assert "жорамал" in data["profile"]["sizing_method"].lower()
 
 
 def test_project_profile_saves_to_primary_and_calculates_tam_sam_som(owner):

@@ -121,7 +121,8 @@ docker compose @compose exec postgres_standby psql -U smarteye -d smarteye -c "S
 
 ## Қоғамдық режим және қауіпсіздік
 
-- Қоғамдық overlay `PUBLIC_TUNNEL_ENABLED=1` қояды, `/api/auth/demo-login` және `/api/auth/accounts` маршруттарын 404 етеді, frontend жинағынан демо арқылы кіруді алып тастайды.
+- Қоғамдық overlay `PUBLIC_TUNNEL_ENABLED=1` қояды және `/api/auth/demo-login`, `/api/auth/accounts` маршруттарын 404 етеді. Кіру бетінде төрт демо-рөл көрінеді, бірақ Quick Tunnel-де олардың батырмалары сөндірілген.
+- Төрт рөлді жұмыс істейтін демо ретінде тек жергілікті Lab 12 ортасында қолданыңыз: `docker compose --project-name smarteye-v2 --env-file .env.lab12 -f docker-compose.yml -f docker-compose.lab12.yml up -d --build`. Демо кіруді интернетке ашпаңыз.
 - Туннель іске қосылған сайын `ADMIN_PASSWORD` арқылы owner құпиясөзі жаңартылады және ескі owner сессиялары жойылады. Демо owner/manager/cashier/guard аккаунттары өшіріледі.
 - Демо WhatsApp баталгаажуулалт және камерадан оқиға енгізетін `/api/events/ingest` туннель режимінде өшіріледі. Нақты камера/POS интеграциясы іске қосылмаған.
 - Cookie `Secure` және `HttpOnly`; сыртқы HTTPS аяқталуы Cloudflare-де, Nginx origin-ге `X-Forwarded-Proto: https` жібереді.
