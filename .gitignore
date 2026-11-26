@@ -1,0 +1,39 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Frontend build and dependencies
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# Local databases and generated media
+backend/data/*.db
+backend/data/*.db-*
+backend/data/uploads/
+*.log
+
+# Local Lab 12/13 TLS material (regenerate after clone)
+nginx/certs/*.key
+nginx-proxy/certs/*.key
+nginx/certs/*.crt
+nginx-proxy/certs/*.crt
+**/*.key
+**/*.pem
+**/*.p12
+memory-bank/
+
+# Local database exports and backups
+*.dump
+*.sql.gz
+*.backup
+*.bak
