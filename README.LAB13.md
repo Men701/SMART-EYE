@@ -134,7 +134,7 @@ docker compose @compose exec postgres_standby psql -U smarteye -d smarteye -c "S
 Сезімтал файлдарды қоспай, бөлек логикалық өзгерістер жасаңыз:
 
 ```powershell
-git switch -c feature/lab13-project-passport
+git switch -c feature/lab13-complete
 git add backend/app/models.py backend/app/project_seed.py backend/app/routers/project.py backend/app/schemas.py backend/app/main.py frontend/src/admin/pages/ProjectPassport.tsx frontend/src/admin/main.tsx frontend/src/shared/i18n.ts infra/nginx/default.conf tests/test_project_profile.py
 git commit -m "feat: add owner-only project passport"
 git add docker-compose.lab13.yml nginx/nginx.conf backend/app/config.py backend/app/routers/auth.py backend/app/routers/events.py frontend/src/admin/pages/Login.tsx frontend/src/lab/main.tsx frontend/Dockerfile
@@ -142,7 +142,7 @@ git commit -m "feat: add protected Cloudflare quick tunnel"
 git add README.md README.LAB13.md scripts/copy-static-assets.sh scripts/setup-lab13.ps1 scripts/get-tunnel-url.ps1 scripts/test-lab13.ps1 .gitignore
 git commit -m "docs: document Lab 13 public preview"
 git log --oneline -3
-git push -u origin feature/lab13-project-passport
+git push -u origin feature/lab13-complete
 ```
 
 Алғашқы commit тарихын `git log --oneline` арқылы көрсетіңіз. Force push қолданбаңыз. Репозиторийде бұрыннан бөлек remote тарихы болса, оны сақтап біріктіру керек. Push-тен бұрын private key, `.env*`, `*.db`, `*.dump`, `*.backup` және жүктелген медиа stage болмағанын тексеріңіз.
