@@ -1,4 +1,4 @@
-param(
+﻿param(
   [Parameter(Mandatory = $true)]
   [ValidatePattern('^https://[a-z0-9-]+\.trycloudflare\.com/?$')]
   [string]$Url
