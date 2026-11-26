@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -16,6 +17,8 @@ def request(url: str):
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url", help="https://<random>.trycloudflare.com")
     base = parser.parse_args().url.rstrip("/")
