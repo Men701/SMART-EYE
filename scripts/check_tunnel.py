@@ -34,12 +34,12 @@ def main() -> None:
     assert admin_status in (401, 403), f"Owner-only API ашық тұр: HTTP {admin_status}"
     static_status, headers, _ = request(f"{base}/static/style.css")
     assert static_status == 200, f"Static CSS жоқ: HTTP {static_status}"
-    assert "nginx" in headers.get("Server", "").lower(), "Static файлды Nginx бергені расталмады"
+    assert headers.get("X-Static-Served-By", "").lower() == "nginx", "Static файл Nginx origin-нен берілмеді"
 
     print("HTTPS және /health: OK")
     print("/health:", json.dumps(health, ensure_ascii=False))
     print("Nginx health: OK; owner-only API: HTTP", admin_status)
-    print("Nginx static CSS: OK")
+    print("Nginx origin static CSS: OK")
 
 
 if __name__ == "__main__":

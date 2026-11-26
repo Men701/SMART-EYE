@@ -94,7 +94,7 @@ scripts\test-lab13.ps1 -Url $url
 python scripts\check_tunnel.py $url
 ```
 
-Күтілетіні: `/health` — HTTP 200, `status=ok`, `primary_recovery=false`, `standby_recovery=true`; Nginx health — HTTP 200; static CSS — HTTP 200 және `Server: nginx`; авторизациясыз жоба API-і — `401` не `403`; `/admin/project` әкімші SPA-сына бағыттайды. Әкімші email-пен кіріп, паспортты қарайды. `owner` емес рөл `/api/admin/project`-ке кіре алмайды.
+Күтілетіні: `/health` — HTTP 200, `status=ok`, `primary_recovery=false`, `standby_recovery=true`; Nginx health — HTTP 200; static CSS — HTTP 200 және `X-Static-Served-By: nginx`. Quick Tunnel сыртқы жауаптағы `Server` тақырыбын `cloudflare` деп өзгерте алады, сондықтан арнайы origin тақырыбы Nginx статиканы бергенін тексереді. Жергілікті `https://lab.local/static/style.css` сұрауында `Server: nginx` бөлек тексеріледі. Авторизациясыз жоба API-і — `401` не `403`; `/admin/project` әкімші SPA-сына бағыттайды. Әкімші email-пен кіріп, паспортты қарайды. `owner` емес рөл `/api/admin/project`-ке кіре алмайды.
 
 ### Failover
 

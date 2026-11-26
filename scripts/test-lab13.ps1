@@ -22,13 +22,13 @@ try {
 }
 if ($adminStatus -notin @(401, 403)) { throw "Қорғалмаған әкімші API: HTTP $adminStatus" }
 $static = Invoke-WebRequest -Uri "$base/static/style.css" -TimeoutSec 20
-$staticServer = $static.Headers["Server"]
+$staticServer = $static.Headers["X-Static-Served-By"]
 if ($static.StatusCode -ne 200 -or $staticServer -notmatch "nginx") {
-  throw "Nginx static тексерісі өтпеді: HTTP $($static.StatusCode) Server=$staticServer"
+  throw "Nginx origin static тексерісі өтпеді: HTTP $($static.StatusCode) X-Static-Served-By=$staticServer"
 }
 
 Write-Host "HTTPS: OK"
 Write-Host "/health: $($health | ConvertTo-Json -Compress)"
 Write-Host "/nginx-health: HTTP $($nginx.StatusCode)"
 Write-Host "Owner-only API: авторизациясыз HTTP $adminStatus"
-Write-Host "/static/style.css: HTTP $($static.StatusCode), Server=$staticServer"
+Write-Host "/static/style.css: HTTP $($static.StatusCode), X-Static-Served-By=$staticServer (Cloudflare edge Server header is expected)"
