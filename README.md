@@ -1,47 +1,68 @@
 # SmartEye
 
-SmartEye — дүкендердегі жоғалған заттарды, қауіпсіздік оқиғаларын және клиент өтінімдерін бір жұмыс ағынында басқаруға арналған MVP. Қызметкер оқиғаны тіркейді, жауапты адам тексереді, затты сақтау мен клиентке қайтару барысы жазылады. Қазіргі жоба тірі камерадан автоматты AI анықтау жасамайды; оқиғаларды оператор тексереді. Жүзді тану қолданылмайды.
+SmartEye — дүкендердегі жоғалған заттарды, қауіпсіздік оқиғаларын және клиент өтінімдерін бір жұмыс ағынында басқаруға арналған MVP. Қызметкер оқиғаны тіркейді, жауапты адам оны тексереді, ал затты сақтау мен клиентке қайтару барысы жүйеде жазылады.
 
-## Қазір не бар
+**Қазіргі шектеу:** бұл нұсқа тірі камерадан автоматты AI анықтау жасамайды. Оқиғаны адам тексереді; жүз тану қолданылмайды. Quick Tunnel — уақытша оқу демонстрациясы, production хостинг емес.
 
-- Оқиғалар мен аудит журналы бар қызметкер/әкімші порталы; рөлге қарай серверлік қолжетімділік.
-- Оқиғаны тексеру, табылған заттар мен сақтау есебі, клиент өтінімдері, камера және қызметкерлер бөлімдері.
-- Жоба паспорты: нарық деректері, үш балама, TAM/SAM/SOM сценарийі, сұхбат саны және MVP шешімі. `/admin/project` беті owner рөлімен қорғалған.
-- FastAPI backend және React/Vite frontend; клиент пен әкімші сұраулары API арқылы өңделеді.
-- PostgreSQL primary-ға өзгерістер жазылады, оқу сұраулары standby-ға бағытталады; WAL streaming қолданылады.
-- Lab 12 overlay: Nginx HTTPS/reverse proxy, екі frontend данасы, round-robin және failover тексеруі.
-- Lab 13 overlay: Cloudflare Quick Tunnel арқылы уақытша HTTPS URL. URL туннель іске қосылғанда ғана қолжетімді.
+## Іске асқан мүмкіндіктер
+
+- React/Vite клиент порталы және FastAPI қызмет API-і.
+- Қызметкер/әкімші панелі: оқиғалар, тексеру, табылған заттар, сақтау есебі, клиент өтінімдері, камералар, қызметкерлер және аудит журналы.
+- Рөлге негізделген серверлік рұқсат; жоба паспорты тек `owner` рөліне ашық.
+- Жоба паспорты: проблема мен сегмент, үш балама, нарық дереккөзі, TAM/SAM/SOM есептері, сұхбат саны және MVP шешімі.
+- PostgreSQL primary-ға жазу және standby-дан оқу; WAL streaming репликациясы.
+- Lab 12: Nginx HTTPS reverse proxy, екі frontend данасы, round-robin, статиканы тікелей беру және web failover.
+- Lab 13: Cloudflare Quick Tunnel арқылы уақытша сыртқы HTTPS сілтеме.
+- Loading/skeleton/error күйлері, toast, форма тексеруі, dark/light theme, responsive беттер, SEO/Open Graph және analytics дайындығы.
 
 ## Архитектура
 
 ```text
 Браузер
-  └─ Nginx → web / web_replica (React/Vite статикасы)
+  └─ Nginx → web / web_replica (React/Vite frontend)
                  └─ API (FastAPI)
-                      ├─ жазу, кіру, әкімшілік өзгеріс → PostgreSQL primary
+                      ├─ жазу, аутентификация, әкімшілік өзгерістер → PostgreSQL primary
                       └─ каталог және есеп оқу → PostgreSQL standby
-                                                     ↑ WAL streaming
+                                                        ↑ WAL streaming
 
 Quick Tunnel (қосымша) → Nginx ішкі :8080
 ```
 
-Негізгі Compose оқу режимінде API, web және PostgreSQL порты хостқа жарияланады. Бұл режимді тек сенімді жергілікті ортада қолданыңыз. Lab 12 overlay API, web және PostgreSQL хост порттарын жабады да, Nginx-тің 80/443 порттарын localhost интерфейсіне ғана шығарады. Lab 13 overlay Quick Tunnel-ді Nginx-тің ішкі 8080 портына қосады; 8080 хостқа жарияланбайды.
+Lab 12-де сыртқы кіру Nginx-тің `127.0.0.1:80` және `127.0.0.1:443` порттарымен шектеледі. Lab 13-те cloudflared контейнері Nginx-тің Docker желісіндегі `:8080` портына қосылады; бұл порт хостқа жарияланбайды. PostgreSQL пен API туннель арқылы тікелей ашылмайды.
+
+## Репозиторий құрылымы
+
+```text
+backend/                  FastAPI, DB модельдері, қауіпсіздік және API маршруттары
+frontend/                 React/Vite беттері мен ортақ UI компоненттері
+db/                       PostgreSQL primary/standby баптауы және SQL
+nginx/                    HTTPS reverse proxy, upstream және static конфигурациясы
+infra/nginx/              Негізгі режимдегі frontend Nginx конфигурациясы
+scripts/                  Сертификат, owner setup, tunnel және тексеру құралдары
+tests/                    API, workflow және project passport тесттері
+docs/screens/              Есепке арналған интерфейс скриншоттары
+docker-compose.yml         Негізгі жергілікті стек
+docker-compose.lab12.yml   HTTPS және екі web данасы бар overlay
+docker-compose.lab13.yml   Cloudflare Quick Tunnel overlay
+```
+
+Скриншоттар есеп дәлелі болғандықтан сақталған. PowerShell және shell скрипттері Windows пен Linux/WSL орталарын қолдайды. Генерацияланған `node_modules`, `dist`, дерекқор dump-тары, `.env` және жеке TLS кілттері репозиторийге қосылмайды.
 
 ## Қажетті құралдар
 
-- Docker Desktop және Docker Compose v2.
-- Lab 12/13 үшін OpenSSL; Windows-та Git Bash немесе WSL.
-- Lab 13 сыртқы көрсетілім үшін белсенді интернет байланысы.
+- Windows 10/11, Docker Desktop және Docker Compose v2.
+- Lab 12/13 үшін OpenSSL және Git Bash немесе WSL.
+- Lab 13 сыртқы көрсету үшін интернет байланысы.
 
-## Жылдам іске қосу
+## Жергілікті іске қосу · негізгі Compose
 
-Репозиторий түбірінде PowerShell:
+PowerShell-ді репозиторий түбірінде ашыңыз:
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item .env.example .env   # .env жоқ кезде ғана
 ```
 
-`.env` ішіндегі әдепкі құпияларды жергілікті жұмысқа дейін ауыстырыңыз. Бұл үлгі өндірістік құпияларды қамтымайды; `.env` Git-ке салынбауы керек.
+`.env` ішіндегі әдепкі құпияларды жергілікті стендке дейін ауыстырыңыз. `.env.example` — тек үлгі; `.env` GitHub-қа салынбайды.
 
 ```powershell
 docker compose config
@@ -49,7 +70,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Әдепкі локальді режимдегі негізгі беттер:
+Негізгі беттер:
 
 - Басты бет: http://localhost:8082/
 - Қызметтер каталогы: http://localhost:8082/catalog
@@ -57,89 +78,310 @@ docker compose ps
 - Клиент өтінімдері: http://localhost:8082/find/
 - Репликация мониторы: http://localhost:8082/lab/
 - API құжаттамасы: http://localhost:8000/api/docs
-- API күйі: http://localhost:8000/api/health
+- API health: http://localhost:8000/api/health және http://localhost:8000/health
 
-Демо тіркелгілер іске қосу кезінде seed арқылы дайындалады. Құпиясөздерді ортақтаспаңыз және жария ортаға шығар алдында `.env` мәндерін ауыстырыңыз. Клиент тіркелгенде рөлді өзі таңдай алмайды.
+**Негізгі Compose қауіпсіздік ескертуі:** осы оқу режимінде web, API және PostgreSQL порттары хостқа жарияланады. Оны тек сенімді жергілікті ортада қолданыңыз. Сыртқы көрсетілім үшін төмендегі Lab 12/13 overlay-лерін пайдаланыңыз.
 
-## HTTPS және web кластері · Lab 12
+Демо тіркелгілер жергілікті режимде seed арқылы жасалады. Құпиясөздерді README-ге немесе чатқа жазбаңыз. Клиент тіркелуінде рөлді пайдаланушы таңдай алмайды; рөлді backend береді.
 
-Толық нұсқаулық [README.LAB12.md](README.LAB12.md) ішінде. Бұл overlay PostgreSQL томдарын сақтайды, екі frontend данасын іске қосады және Nginx арқылы `https://lab.local` мекенжайын береді. Қажет болар алдында `lab.local` hosts жазбасын және жергілікті self-signed сертификатты дайындаңыз.
+## PostgreSQL және деректерді бағыттау
 
-Негізгі пәрмендер:
+- Тіркелу, кіру, профиль және CRUD өзгерістері primary-ға жіберіледі.
+- Каталог, ашық оқу және есеп сұраулары standby-дан оқылады.
+- Репликация асинхронды болуы мүмкін; primary-дағы соңғы өзгеріс standby-да сәл кешігіп көрінуі ықтимал.
+- Standby — read-only реплика; ол backup немесе автоматты failover жүйесі емес.
+- PostgreSQL 17 деректері бөлек Docker volume-дарда сақталады. `docker compose down -v` volume-дарды өшіреді, сондықтан оны қолданбаңыз.
 
-```powershell
-Copy-Item .env.example .env.lab12   # тек файл жоқ кезде
-bash scripts/gen-certs.sh
-docker compose --project-name smarteye-v2 --env-file .env.lab12 -f docker-compose.yml -f docker-compose.lab12.yml config -q
-docker compose --project-name smarteye-v2 --env-file .env.lab12 -f docker-compose.yml -f docker-compose.lab12.yml up -d --build
-```
-
-Тексеру: `https://lab.local/health`, `https://lab.local/nginx-health`, `/lab/` және README.LAB12.md ішіндегі `scripts/test-lab12.ps1` сценарийі.
-
-## Уақытша интернет сілтемесі · Lab 13
-
-Толық нұсқаулық [README.LAB13.md](README.LAB13.md) ішінде. PowerShell-де жобаның түбірінен:
+Тексеру пәрмендері:
 
 ```powershell
-python scripts/setup_lab13.py
-$compose = @('--env-file','.env.lab13','-f','docker-compose.yml','-f','docker-compose.lab12.yml','-f','docker-compose.lab13.yml')
-docker compose @compose config -q
-docker compose @compose up -d --build
-docker compose @compose logs cloudflared --tail=50
-python scripts/get_tunnel_url.py
-```
-
-Setup скрипті `.env.lab13` файлын жасап, owner құпиясөзін сонда сақтайды. URL-ді `cloudflared` журналынан немесе URL алу скриптінен қараңыз. Quick Tunnel домен, аккаунт, VPS талап етпейді, бірақ URL уақытша: процесс не компьютер тоқтаса сайт жабылады, келесі іске қосқанда URL өзгеруі мүмкін. Сілтемесі бар адам сайтты аша алады; әкімші API owner рөлімен қорғалған. Құпия дерек не нақты клиент видеосын демоға қоспаңыз.
-
-## Жоба паспорты және нарық есебі
-
-Жоба паспорты `/admin/project` арқылы ашылады; экран SPA ішіндегі `/app/project-profile` бағытына апарады. Деректер `project_profile` және `project_competitors` кестелерінде primary базасына жазылады, өзгерістер аудитке тіркеледі. Интервью саны қазір `0/5`; оны тек нақты сұхбаттардан кейін өзгертіңіз.
-
-Қазіргі seed-дегі TAM/SAM/SOM мәндері — тексерілген сатылым болжамы емес, енгізу үлгісіндегі сценарий:
-
-```text
-TAM = 718 146 кең секторлық субъект × 120 000 ₸/жыл
-    = 86 177 520 000 ₸/жыл
-SAM = TAM × 15% жорамал
-    = 12 926 628 000 ₸/жыл
-SOM = SAM × 1% жорамал
-    = 129 266 280 ₸/жыл
-```
-
-718 146 саны көтерме/бөлшек сауда мен автокөлік/мотоцикл жөндеу секторын бірге қамтитын ШОБ санаты; ол жеке дүкен саны емес. 120 000 ₸ жылдық баға гипотезасы, 15% қамту және 1% үлес тек есептік болжам. Кемінде бес пайдаланушымен сұхбат және дүкен санының жарамды дереккөзі алынғанша бұл сандарды нарық көлемінің дәлелі деп түсіндірмеңіз. Бастапқы мәндер [ҚР Ұлттық статистика бюросының 2026 жылғы 1 шілдедегі есебіне](https://stat.gov.kz/en/industries/businessstatistics/stat-org/publications/519975/) сүйенеді; бәсекелестер мен шектеулер README.LAB13.md ішінде берілген.
-
-## Тексеру
-
-```powershell
-docker compose ps
 docker compose exec postgres_primary psql -U smarteye -d smarteye -c "SELECT client_addr,state,sync_state FROM pg_stat_replication;"
+docker compose exec postgres_primary psql -U smarteye -d smarteye -c "SELECT pg_is_in_recovery();"
 docker compose exec postgres_standby psql -U smarteye -d smarteye -c "SELECT pg_is_in_recovery(), current_setting('transaction_read_only');"
 ```
 
-Frontend/API регрессия тесттері `tests/` ішінде; backend тест тәуелділіктері `backend/requirements-dev.txt` файлында. Lab 12 және Lab 13 арнайы smoke/failover нұсқаулары өз README файлдарында. `docker compose down -v` дерекқор томдарын өшіреді, сондықтан қолданбаңыз.
+Күтілетіні: primary-де `pg_is_in_recovery=false`; `pg_stat_replication` ішінде `streaming`; standby-де `pg_is_in_recovery=true` және `transaction_read_only=on`.
 
-## Репозиторий құрылымы
+### Lab 11 функционалдық қабылдау тізімі
 
-```text
-backend/                  FastAPI, дерекқор, рөлдер және API маршруттары
-frontend/                 React/Vite беттері және статикалық ресурстар
-db/                       PostgreSQL инициализациясы, standby және қосымша SQL
-nginx/                    HTTPS reverse proxy және web load balancer
-infra/nginx/              Әдепкі режимдегі frontend Nginx конфигурациясы
-scripts/                  Сертификат, туннель, setup және тексеру скрипттері
-tests/                    API, қауіпсіздік, workflow және паспорт тесттері
-docs/screens/              Зертханалық есепке арналған скриншот/дәлелдер
-docker-compose*.yml        Негізгі конфигурация және Lab 12/13 overlay-лері
-README.LAB12.md            HTTPS, кластер, failover нұсқаулығы
-README.LAB13.md            Жоба паспорты және Quick Tunnel нұсқаулығы
+| Тексеру | Әрекет | Күтілетін нәтиже |
+| --- | --- | --- |
+| Тіркелу және кіру | Жаңа клиент тіркеп, жүйеге кіріңіз | Құпиясөз hash түрінде сақталады; ашық пароль сақталмайды; пайдаланушы рөлін форма өзі таңдамайды. |
+| Рөлдік рұқсат | `user` рөлімен admin API/бетін ашып көріңіз | Сервер сұрауды 403 қайтарады немесе кіруге бағыттайды. |
+| Әкімшілік CRUD | Әкімші панелінде жазба жасап/өзгертіңіз | Өзгеріс primary-да жасалады, репликациядан кейін standby-да көрінеді. |
+| Сауалнама | Өнім/қызмет, 1–5 баға, ниет және пікір жіберіңіз | Жауап пайдаланушымен және өніммен байланысып сақталады. |
+| Валидация | Бос/қате енгізуді жіберіңіз | Түсінікті қате шығады, жарамсыз жазба сақталмайды. |
+| Standby read-only | Тек оқу репликасына жазу әрекетін жасап көріңіз | PostgreSQL read-only қатесін береді; тек disposable тест дерегін пайдаланыңыз. |
+| Қайта қосу | Контейнерлерді volume сақтап қайта қосыңыз | Пайдаланушылар мен жазбалар қалады. `down -v` қолданбаңыз. |
+
+Сауалнама мен каталогтың ашық бөлігін standby-дан оқу қауіпсіз, егер сәл репликация кідірісіне рұқсат етілсе. Жаңа ғана өзгертілген профильді бірден растау сияқты read-after-write әрекетін primary-дан орындаңыз.
+
+## Lab 12 · Nginx, HTTPS және екі web данасы
+
+Lab 12 overlay негізгі дерекқор volume-дарын сақтап, сыртқы кіруді Nginx арқылы өткізеді. Nginx round-robin тәсілімен `web` пен `web_replica` арасында сұраныстарды бөледі, статикалық файлдарды өзі береді және HTTP-ті HTTPS-ке бағыттайды. API — бір сервис; екі frontend данасы API-ді екі еселемейді.
+
+### Дайындау
+
+`.env.lab12` бар болса, үстінен көшірмеңіз: ондағы өрістік шифрлау кілті сақталған деректерге әсер етуі мүмкін. Файл жоқ кезде:
+
+```powershell
+Copy-Item .env.example .env.lab12
+bash scripts/gen-certs.sh
 ```
 
-Скриншоттар есепке арналған, ал бірнеше shell/PowerShell скрипттері Windows пен Linux/WSL-ді қолдайды; олар іске қосу файлын алмастырмайды. Репозиторийде қолданбаға қажет емес генерацияланған `node_modules`, `dist`, database dump немесе жеке TLS кілті болмауы керек.
+Сертификат `nginx/certs/lab.local.crt` және жеке кілт `nginx/certs/lab.local.key` жолдарына жасалады. Сертификат self-signed; браузер сенім ескертуін көрсетуі мүмкін. Жеке кілт `.gitignore` ережелерімен Git-тен тыс қалады. SAN тексеру:
 
-## Репозиторий
+```powershell
+openssl x509 -in nginx/certs/lab.local.crt -noout -subject -issuer -dates -ext subjectAltName
+```
 
-[Men701/SMART-EYE](https://github.com/Men701/SMART-EYE) · Clone: `https://github.com/Men701/SMART-EYE.git`.
+Administrator PowerShell-де `hosts` файлына бір рет қосыңыз:
 
-## Деректерді сақтау туралы
+```powershell
+$hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
+if (-not (Select-String -Path $hosts -Pattern '^\s*127\.0\.0\.1\s+lab\.local(\s|$)' -Quiet)) {
+  Add-Content -LiteralPath $hosts -Value "`r`n127.0.0.1 lab.local"
+}
+```
 
-Compose PostgreSQL 17 қолданады. Бұрынғы деректер томдары сақталады; `docker compose down -v` оларды жояды. Томдарды жоймаңыз. Реплика асинхронды standby, ол сақтық көшірме не автоматты failover жүйесін алмастырмайды.
+### Қосу және беттер
+
+```powershell
+docker compose --project-name smarteye-v2 --env-file .env.lab12 -f docker-compose.yml -f docker-compose.lab12.yml config -q
+docker compose --project-name smarteye-v2 --env-file .env.lab12 -f docker-compose.yml -f docker-compose.lab12.yml up -d --build
+docker compose --project-name smarteye-v2 --env-file .env.lab12 -f docker-compose.yml -f docker-compose.lab12.yml ps
+docker compose --project-name smarteye-v2 --env-file .env.lab12 -f docker-compose.yml -f docker-compose.lab12.yml exec nginx nginx -t
+```
+
+- Негізгі сайт: `https://lab.local/`
+- Каталог: `https://lab.local/catalog`
+- Пайдаланушы порталы: `https://lab.local/app/`
+- Клиент өтінімдері: `https://lab.local/find/`
+- Кластер мониторы: `https://lab.local/lab/`
+- API docs: `https://lab.local/api/docs`
+- Nginx health: `https://lab.local/nginx-health`
+- Теңестірілген web/API health: `https://lab.local/health`
+
+Lab 12 режимінде API, web және PostgreSQL host порттары жабылады. Nginx тек `127.0.0.1:80` және `127.0.0.1:443` арқылы қолжетімді. Екі web данасы бірдей `SECRET_KEY` қолданады; прокси `X-Forwarded-Proto` пен `X-Forwarded-For` тақырыптарын береді. Session cookie `Secure`, `HttpOnly`, `SameSite=Lax` болады. Auth маршруттары rate limit-пен шектеледі; артық сұрау HTTP 429 алады.
+
+Nginx `/assets/` және `/static/` файлдарын тікелей береді, 7 күн кэштейді. `/health` жауабында `status`, `instance`, `primary_recovery`, `standby_recovery` болады; `instance` екі frontend торабын айырады. HTTPS жауаптарында security headers, соның ішінде CSP, `X-Content-Type-Options`, `Referrer-Policy` және `Permissions-Policy` бар.
+
+### Lab 12 тексеру және failover
+
+PowerShell-де:
+
+```powershell
+./scripts/test-lab12.ps1
+```
+
+Қолмен:
+
+```powershell
+curl.exe -I --resolve lab.local:80:127.0.0.1 http://lab.local/
+1..6 | ForEach-Object { curl.exe -k -sS --resolve lab.local:443:127.0.0.1 https://lab.local/health }
+docker compose --project-name smarteye-v2 --env-file .env.lab12 -f docker-compose.yml -f docker-compose.lab12.yml exec nginx tail -n 30 /var/log/nginx/access.log
+docker compose --project-name smarteye-v2 --env-file .env.lab12 -f docker-compose.yml -f docker-compose.lab12.yml exec postgres_primary psql -U smarteye -d smarteye -c "SELECT client_addr,state,sync_state FROM pg_stat_replication;"
+docker compose --project-name smarteye-v2 --env-file .env.lab12 -f docker-compose.yml -f docker-compose.lab12.yml exec postgres_standby psql -U smarteye -d smarteye -c "SELECT pg_is_in_recovery();"
+```
+
+HTTP сұрауы `301` және HTTPS `Location` қайтарады. `/health` қайталанғанда `web-primary-node` пен `web-replica-node` көрінуі керек.
+
+Failover сценарийі: `docker compose ... stop web` орындап, `https://lab.local/health` ашыңыз; сайт `web_replica` арқылы жауап беруі керек. Сосын `docker compose ... start web` жасап, екі дананың да healthy күйіне келгенін тексеріңіз. Nginx бірінші сәтсіз upstream-ты анықтағанда қысқа кідіріс болуы мүмкін. Бұл web қабатының failover сынағы ғана, API немесе PostgreSQL primary failover емес.
+
+## Lab 13 · жоба паспорты және Quick Tunnel
+
+### Жоба паспорты
+
+- UI: `/admin/project` → `/app/project-profile`; API: `/api/admin/project`.
+- Backend `owner` рөлін тексереді: кірмеген пайдаланушыға `401`, рөлі сәйкес емес пайдаланушыға `403`.
+- `project_profile` және `project_competitors` кестелері primary-да сақталып, WAL арқылы standby-ға тарайды.
+- Өзгерістер `project.profile.update` аудит оқиғасымен жазылады.
+- Нарық талдауында үш салыстыру баламасы бар: Verkada, Eagle Eye Cloud VMS және ZoneMinder.
+- Қазіргі сұхбат саны `0/5`. Нақты сұхбат жасалмайынша оны аяқталған зерттеу деп көрсетпеңіз.
+
+### TAM/SAM/SOM есебі
+
+Қазіргі seed есепті көрсету үшін келесі сценарийлік мәндерді қолданады:
+
+```text
+Секторлық субъект саны = 718 146
+Жылдық баға гипотезасы = 10 000 ₸/ай × 12 ай = 120 000 ₸/жыл
+
+TAM = 718 146 × 120 000 ₸
+    = 86 177 520 000 ₸/жыл
+SAM = 86 177 520 000 ₸ × 15%
+    = 12 926 628 000 ₸/жыл
+SOM = 12 926 628 000 ₸ × 1%
+    = 129 266 280 ₸/жыл
+```
+
+718 146 — ҚР Ұлттық статистика бюросының 2026-07-01 күнгі көтерме/бөлшек сауда, автомобиль/мотоцикл жөндеу салаларын біріктірген белсенді ШОБ көрсеткіші. Бұл жеке дүкен саны емес. Баға, SAM 15%, SOM 1% — тек гипотеза; сұхбат пен пилот нәтижесімен әлі расталмаған. Сегменттегі нақты дүкен саны мен төлеуге дайындықты зерттеп, есепті жаңартыңыз. [ҰСБ дерегі · 2026 жылғы 1 шілде](https://stat.gov.kz/en/industries/businessstatistics/stat-org/publications/519975/).
+
+Келесі зерттеу қадамы: кемінде 5 дүкен иесі/қызметкермен сұхбат, кемінде 3 пилотқа қызығушылықты растау, оқиғаны тіркеу мен зат қайтару уақытының медианасын өлшеу және қызметкер растаған жалған дабыл үлесін бақылау. Бұл нәтижелер әлі жиналмаған; оларды ойдан толтырмаңыз.
+
+Нарық бетінде бөлек көрсетілген 2026-10-01 макро дерек — 1 978 975 жұмыс істеп тұрған ШОБ субъектісі және тіркелген ШОБ ішіндегі сауда/жөндеу саласының 36,2% үлесі. Бұл басқа күн мен өзге статистика; оны шілдедегі секторлық көрсеткішке қосуға немесе SmartEye TAM-ы деп көрсетуге болмайды. [ҰСБ дерегі · 2026 жылғы 1 қазан](https://stat.gov.kz/en/industries/businessstatistics/stat-org/publications/519040/).
+
+### Үш баламаны салыстыру
+
+| Балама | Не ұсынады | Баға/қолжетімділік | SmartEye-ден айырмасы |
+| --- | --- | --- | --- |
+| Verkada | Бұлттық камера/VMS, бейне сақтау және AI талдауы | CD22 камерасы $799 USD MSRP; қосымша лицензия қажет. Қазақстандағы бағаны сатушыдан сұрау керек. | Камера/лицензияға бағытталған; жоғалған затты клиентке беру ағынын толық алмастырмайды. |
+| Eagle Eye Cloud VMS | Бұлттық бейне басқару, іздеу және талдау | Standard жазылымына кіреді; жоғары нұсқалардың бағасын сатушыдан сұрау керек. | Табылған зат пен клиент өтінімін өңдеу үшін бөлек интеграция қажет болуы мүмкін. |
+| ZoneMinder | Өз серверіне орнатылатын ашық кодты бейнебақылау | Бағдарлама лицензиясы тегін; сервер, сақтау және қызмет көрсету шығыны бар. | Икемді, бірақ дүкен операциясы мен клиент порталы дайын бірге берілмейді. |
+
+Дереккөздер: [Verkada pricing](https://www.verkada.com/pricing/), [Eagle Eye Cloud VMS editions](https://www.een.com/product/vms-video-management-system/editions/), [ZoneMinder](https://zoneminder.com/). Баға/қолжетімділік өзгеруі мүмкін; Қазақстанға жеткізу мен қолдауды жеткізушіден растаңыз. Бұл өнімдер нарықтағы баламалар ретінде салыстырылған, толық функционалдық теңдік білдірмейді.
+
+### Quick Tunnel дайындау
+
+Алдымен Lab 12 жергілікті ортасын дайындап, `.env.lab12` ішіндегі нақты құпия мәндердің барын тексеріңіз. Бар `.env.lab12` файлының үстінен көшірмеңіз: шифрлау кілтін өзгерту бұрынғы деректі оқуға әсер етуі мүмкін.
+
+```powershell
+python scripts/setup_lab13.py
+```
+
+Скрипт `.env.lab13` файлын жасап, `owner@smarteye.kz` аккаунтын және ұзын owner құпиясөзін баптайды. Құпиясөзді сол файлдан өзіңіз қараңыз; оны терминалға немесе GitHub-қа салмаңыз. Басқа email керек болса:
+
+```powershell
+python scripts/setup_lab13.py --email you@example.com
+```
+
+Үш Compose файлын бірге қолданыңыз:
+
+```powershell
+$compose = @('--env-file','.env.lab13','-f','docker-compose.yml','-f','docker-compose.lab12.yml','-f','docker-compose.lab13.yml')
+docker compose @compose config -q
+docker compose @compose up -d --build
+docker compose @compose ps
+docker compose @compose exec nginx nginx -t
+docker compose @compose logs cloudflared --tail=50
+scripts\get-tunnel-url.ps1
+python scripts/get_tunnel_url.py
+```
+
+Журналдан `https://<кездейсоқ-атау>.trycloudflare.com` URL-ын алып, телефонның мобильді интернетінен ашыңыз. `lab.local` тек осы компьютердің hosts файлына арналған. Quick Tunnel URL-ы уақытша, әр іске қосқанда өзгеруі мүмкін; компьютер/туннель тоқтаса сайт жабылады. Сілтемені алған кез келген адам ашық беттерді көре алады.
+
+Туннельді тексеріңіз:
+
+```powershell
+$url = 'https://<нақты-атау>.trycloudflare.com'
+Invoke-RestMethod "$url/health"
+Invoke-WebRequest "$url/nginx-health"
+Invoke-WebRequest "$url/static/style.css"
+Invoke-WebRequest "$url/api/admin/project" -SkipHttpErrorCheck
+scripts\test-lab13.ps1 -Url $url
+python scripts/check_tunnel.py $url
+```
+
+Күтілетіні: `/health` HTTP 200, `status=ok`, `primary_recovery=false`, `standby_recovery=true`; `/nginx-health` HTTP 200; static файл HTTP 200 және `X-Static-Served-By: nginx`; авторизациясыз project API HTTP 401/403.
+
+### Қоғамдық режимдегі қауіпсіздік және шектеулер
+
+- Туннель режимінде демо-рөл арқылы кіру маршруттары өшіріледі; төрт демо аккаунт өшіріліп, owner құпиясөзі ауыстырылады.
+- Owner емес аккаунт `/api/admin/project` дерегіне кіре алмайды. `/admin/project` — қорғалған SPA беті; рұқсатты API сервер жағында тексереді.
+- Туннельде камерадан ingest және демо WhatsApp тексеруі белсенді емес. Нақты камера/POS интеграциясы іске қосылмаған.
+- Cookie `Secure` және `HttpOnly`; Nginx сыртқы HTTPS-тен келген сұрауға `X-Forwarded-Proto: https` береді.
+- PostgreSQL мен API host port-тары жабық; origin `:8080` тек Docker желісінде.
+- Quick Tunnel тұрақты uptime, hostname немесе SSE қолдауына кепіл бермейді; оқу көрсетіліміне ғана арналған. Өндіріс үшін тұрақты домен, сенімді hosting/Tunnel, backup, monitoring, access policy және secret rotation керек.
+
+### Tunnel кезіндегі web failover және DB тексеру
+
+Tunnel URL белсенді кезде екінші PowerShell терезесінде:
+
+```powershell
+docker compose @compose stop web
+Invoke-RestMethod "$url/health"
+docker compose @compose logs --tail=30 nginx
+docker compose @compose start web
+docker compose @compose ps
+```
+
+`web` тоқтағанда Nginx `web_replica` арқылы жауап беруі тиіс; кейін `web` қайта healthy болады. Бұл frontend failover ғана — API жалғыз сервис және primary автоматты ауыспайды.
+
+```powershell
+docker compose @compose exec postgres_primary psql -U smarteye -d smarteye -c "SELECT client_addr,state,sync_state FROM pg_stat_replication;"
+docker compose @compose exec postgres_standby psql -U smarteye -d smarteye -c "SELECT pg_is_in_recovery(), current_setting('transaction_read_only');"
+```
+
+### Қорғауға арналған дәлелдер
+
+1. `/admin/project`: проблема, аудитория, үш балама, есеп формулалары, сұхбат `0/5` белгісі.
+2. Басты бет пен порталдың desktop және mobile скриншоттары.
+3. `docker compose ps`, Nginx health, `/health`, static жауабы, cloudflared журналы мен уақытша URL.
+4. Owner емес пайдаланушының 401/403 жауабы және owner-мен қорғалған бетке кіру.
+5. `web` тоқтағанда tunnel арқылы келген жауап пен Nginx журналы; қайта іске қосылған соң healthy күйі.
+6. PostgreSQL `streaming`, standby recovery/read-only сұрауы және `git log --oneline`.
+
+## Қауіпсіздік және файлдарды басқару
+
+- `.env`, `.env.lab12`, `.env.lab13`, парольдер, жеке TLS кілті, database dump/backup және клиент медиасын GitHub-қа қоспаңыз.
+- `.gitignore` `.env*` (үлгі `.env.example`-ден бусад), `*.key`, `*.pem`, `*.p12`, SQLite дерегі, dump және build/cache файлдарын елемейді.
+- Commit алдында `git status --short` қарап, stage-ке құпия файл түспегенін тексеріңіз.
+- `nginx/certs/lab.local.key` тек жергілікті self-signed оқу сертификаты. Қазіргі файл ағашында жоқ; бұрынғы жарияланған commit тарихында қалуы мүмкін. Тарихты force-push арқылы қайта жазу бөлек үйлестіруді қажет етеді.
+- Негізгі Compose порттары әдепкіде хостқа жарияланады. Қоғамдық демода Lab 12/13 overlay қолданған дұрыс.
+
+## Тексеру құралдары
+
+```text
+scripts/test-lab12.ps1        Lab 12 HTTPS, health, balance және failover тексеруі
+scripts/test-lab13.ps1        Quick Tunnel health, role API және static тексеруі
+scripts/check_tunnel.py       Tunnel endpoint тексеруі
+scripts/smoke.sh              Linux/WSL smoke тексеруі
+tests/                        API және project passport автоматтандырылған тесттері
+```
+
+Backend test тәуелділіктері `backend/requirements-dev.txt` ішінде. Тесттерді іске қосу мысалы:
+
+```powershell
+python -m pip install -r backend/requirements-dev.txt
+python -m pytest
+```
+
+## GitHub-та сақтау
+
+Репозиторий: [Men701/SMART-EYE](https://github.com/Men701/SMART-EYE) · `https://github.com/Men701/SMART-EYE.git`.
+
+Қалыпты өзгерістерді жеке feature branch пен мазмұнды commit арқылы жариялаңыз:
+
+```powershell
+git switch -c feature/my-change
+git status --short
+git add <қажетті-файлдар>
+git commit -m "docs: describe project setup"
+git push -u origin feature/my-change
+git log --oneline -5
+```
+
+Force-push қолданбаңыз. Қазіргі жергілікті жұмыс `main` тармағында болуы керек; push аяқталған соң GitHub `main` SHA-ін тексеріңіз.
+
+## Бақылау сұрақтарына жауап
+
+### Lab 11 · PostgreSQL primary/standby
+
+1. **Неге тіркелу мен кіруді primary-да тексеру керек?** Жаңа тіркелгі немесе пароль өзгерісі standby-ға әлі жетпеген болуы мүмкін. Primary сол жазбаны бірден көреді және репликация кідірісінен болатын жалған қате кірісті болдырмайды.
+2. **Hash пен шифрлаудың айырмасы?** Hash — біржақты тексеру үшін; парольді кері ашпай, енгізілген мәннің hash-ін салыстырады. Шифрлау кілтпен кері ашылады. Парольді hash түрінде сақтау керек, себебі DB оқылған жағдайда ашық пароль берілмейді.
+3. **Standby-дан не оқуға болады және кідіріс қайда қауіпті?** Қоғамдық каталог/есеп секілді сәл ескірсе болатын деректер. Жаңа тіркелгі, логин, жаңа ғана жасалған/өзгертілген деректі бірден растау primary-дан оқылуы керек.
+4. **Standby неге backup-ты алмастырмайды?** Primary-дағы қате жою не бүліну репликация арқылы standby-ға да тарайды; backup бөлек тарих пен қалпына келтіру нүктесін береді.
+5. **Автоматты failover-ға не қосымша керек?** Primary health monitoring, көшбасшыны таңдау/quorum, promotion оркестрациясы, endpoint/DNS ауыстыру, split-brain қорғанысы және backup/restore жоспары.
+6. **`/admin` рөлін қалай тексереді?** Әр admin API/route сервер жағында сессия мен рөлді тексереді; тек HTML батырмасын жасыру жеткіліксіз. Бұл жоба паспорт API-інде `owner` рөлі талап етіледі.
+
+### Lab 12 · Nginx/HTTPS
+
+1. **Неге web және DB порттарын жарияламаймыз?** Клиентке бір кіру нүктесін қалдырып, шабуыл бетін азайту үшін; сыртқы трафик TLS және Nginx proxy арқылы өтеді.
+2. **Nginx static файлды неге өзі береді?** CSS/JS-ті Python API-ге жүктемей, тікелей береді және браузер кэшін қолданады.
+3. **Балансировка қалай жүреді?** Nginx әдепкі round-robin қолданады; upstream қатесі/timeout кезінде екінші web-ке өтеді.
+4. **Self-signed пен ресми сертификат айырмасы?** Self-signed оқу/localhost үшін; сыртқы production пайдаланушыға сенімді CA сертификаты және дұрыс домен қажет.
+
+### Lab 13 · Quick Tunnel
+
+1. **Quick Tunnel неге VPS орнына оқу демосына жарайды?** Компьютердегі Nginx-ке outbound туннель арқылы HTTPS URL береді; VPS, домен немесе қоғамдық IP қажет емес. URL уақытша, uptime кепілдігі жоқ.
+2. **Неге PostgreSQL-ді туннель арқылы ашпаймыз?** Базаны интернеттен тікелей қолжетімді етпеу үшін; тек API ішкі Docker желісімен қосылады.
+3. **Уақытша URL мен тұрақты доменнің айырмасы?** Quick Tunnel атауы кездейсоқ, сілтеме процесс тоқтаса өшеді және қайта бастағанда өзгеруі мүмкін. Тұрақты домен DNS/host конфигурациясын бекітіп, production hosting талап етеді.
+4. **Бір web тоқтағанда сайт қалай жұмыс істейді?** Nginx екінші `web_replica`-ға бағыттайды; `max_fails`, `fail_timeout` және `proxy_next_upstream` істемейтін upstream-ты уақытша айналып өтеді. Бұл API/DB автоматты failover емес.
+
+## Ресми сілтемелер
+
+- [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+- [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/get-started/)
+- [Docker Compose](https://docs.docker.com/compose/)
+- [ҚР Ұлттық статистика бюросы · ШОБ, 2026-07-01](https://stat.gov.kz/en/industries/businessstatistics/stat-org/publications/519975/)
+- [ҚР Ұлттық статистика бюросы · ШОБ, 2026-10-01](https://stat.gov.kz/en/industries/businessstatistics/stat-org/publications/519040/)
