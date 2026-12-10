@@ -208,8 +208,8 @@ function SurveyPage() {
         <label>Қызмет <span className="required-mark">*</span><select name="product_id" required value={selectedProduct} onChange={(event) => setSelectedProduct(event.target.value)}><option value="" disabled>Қызметті таңдаңыз</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
         <fieldset><legend>Бағаңыз <span className="required-mark">*</span></legend><div className="rating-options">{[1,2,3,4,5].map((rating) => <label key={rating}><input type="radio" name="rating" value={rating} required /><span>{rating}<small>{["Нашар", "Қанағаттанарлықсыз", "Орташа", "Жақсы", "Өте жақсы"][rating-1]}</small></span></label>)}</div></fieldset>
         <label>Қызметті пайдалану ниеті <span className="required-mark">*</span><select name="intent" required defaultValue=""><option value="" disabled>Таңдаңыз</option><option value="purchase">Қазір алуға дайынмын</option><option value="considering">Қарастырып жүрмін</option><option value="research">Ақпарат жинап жүрмін</option><option value="other">Басқа</option></select></label>
-        <label>Пікір немесе сұрағыңыз<textarea name="comment" rows={5} maxLength={2000} placeholder="Қандай функция пайдалы болатынын жазыңыз…" /></label>
-        <p className="small-muted">Жауап сіздің тіркелгіңізбен сақталады. Құпиясөз сауалнамаға қосылмайды.</p>
+        <label>Өнімде не пайдалы болды? Қай жері түсініксіз болды?<textarea name="comment" rows={5} maxLength={2000} required placeholder="Пайдалы функцияны және жақсартуды қажет ететін жерді нақты жазыңыз." /></label>
+        <p className="small-muted">Жауап сіздің тіркелгіңізбен сақталады. Құпиясөз сауалнамаға қосылмайды. Аты-жөн, телефон немесе жеке құпия деректер жазбаңыз.</p>
         <button className="shop-button shop-button-primary" disabled={busy || products.length === 0}>{busy ? "Жіберілуде…" : "Сауалнаманы жіберу"}</button>
       </form>}
   </main></Shell>;
