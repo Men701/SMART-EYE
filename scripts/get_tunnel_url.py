@@ -4,25 +4,34 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
-COMPOSE = [
-    "docker", "compose", "--env-file", ".env.lab13",
-    "-f", "docker-compose.yml", "-f", "docker-compose.lab12.yml",
-    "-f", "docker-compose.lab13.yml", "logs", "--no-color", "--tail=100", "cloudflared",
-]
+CONTAINER_NAME = "smarteye-cloudflared"
 
 
 def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    result = subprocess.run(COMPOSE, cwd=ROOT, text=True, capture_output=True, check=False)
-    match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", result.stdout + result.stderr)
-    if result.returncode or not match:
-        raise SystemExit("Quick Tunnel URL табылмады. docker compose logs cloudflared пәрменін тексеріңіз.")
-    print(match.group(0))
+    result = subprocess.run(
+        ["docker", "logs", "--tail=100", CONTAINER_NAME],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    logs = result.stdout + result.stderr
+    if result.returncode:
+        raise SystemExit(
+            f"{CONTAINER_NAME} журналын оқу мүмкін болмады. Docker Desktop пен docker ps күйін тексеріңіз."
+        )
+    matches = list(re.finditer(r"https://[a-z0-9-]+\.trycloudflare\.com", logs))
+    if not matches:
+        raise SystemExit("Quick Tunnel URL табылмады. Docker контейнер журналын тексеріңіз.")
+    latest = matches[-1]
+    print(f"Quick Tunnel URL: {latest.group(0)}")
+    if re.search(r"Registered tunnel connection", logs[latest.end():], re.IGNORECASE):
+        print("Осы URL-ден кейін tunnel connection тіркелген.")
+    else:
+        print("Ескерту: соңғы URL-ден кейін тіркелген tunnel connection көрінбейді.")
     print("Бұл уақытша URL cloudflared жұмыс істеп тұрған кезде ғана қолжетімді.")
 
 

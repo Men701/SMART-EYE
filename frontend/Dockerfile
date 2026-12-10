@@ -12,5 +12,7 @@ RUN npm run build
 FROM nginx:1.27-alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY --from=build /app/dist/landing/index.html /usr/share/nginx/html/index.html
+COPY nginx/security_headers.conf /etc/nginx/security_headers.conf
 COPY infra/nginx/default.conf /etc/nginx/conf.d/default.conf
+RUN nginx -t
 EXPOSE 80

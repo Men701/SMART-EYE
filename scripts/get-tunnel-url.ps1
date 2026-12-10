@@ -1,22 +1,24 @@
 $ErrorActionPreference = "Stop"
-$projectRoot = Split-Path -Parent $PSScriptRoot
-$compose = @(
-  "--project-directory", $projectRoot,
-  "--env-file", (Join-Path $projectRoot ".env.lab13"),
-  "-f", (Join-Path $projectRoot "docker-compose.yml"),
-  "-f", (Join-Path $projectRoot "docker-compose.lab12.yml"),
-  "-f", (Join-Path $projectRoot "docker-compose.lab13.yml")
-)
-$logs = & docker compose @compose logs --no-color --tail=100 cloudflared 2>&1
+$containerName = "smarteye-cloudflared"
+$logs = & docker logs --tail=100 $containerName 2>&1
 $exitCode = $LASTEXITCODE
-$url = [regex]::Match(($logs -join "`n"), 'https://[a-z0-9-]+\.trycloudflare\.com').Value
+$logText = $logs -join "`n"
 if ($exitCode -ne 0) {
-  throw "Could not read cloudflared logs. Check that Docker Desktop and the project are running."
+  throw "Could not read logs from $containerName. Check that Docker Desktop is running and confirm the container with docker ps."
 }
-if ($url) {
-  Write-Output "Quick Tunnel URL: $url"
-  Write-Output "This temporary URL works only while cloudflared is running."
-} else {
-  Write-Host ($logs -join "`n")
+
+$matches = [regex]::Matches($logText, 'https://[a-z0-9-]+\.trycloudflare\.com')
+if ($matches.Count -eq 0) {
+  Write-Host $logText
   throw "Quick Tunnel URL was not found in the latest cloudflared logs."
 }
+
+$latest = $matches[$matches.Count - 1]
+$url = $latest.Value
+Write-Output "Quick Tunnel URL: $url"
+if ($logText.Substring($latest.Index) -match "Registered tunnel connection") {
+  Write-Host "A tunnel connection was registered after this URL appeared."
+} else {
+  Write-Warning "No registered tunnel connection appears after the latest URL. Check the recent cloudflared logs before using it."
+}
+Write-Output "This temporary URL works only while cloudflared is running."

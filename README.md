@@ -122,7 +122,14 @@ Lab 12 overlay негізгі дерекқор volume-дарын сақтап, �
 
 ### Дайындау
 
-`.env.lab12` бар болса, үстінен көшірмеңіз: ондағы өрістік шифрлау кілті сақталған деректерге әсер етуі мүмкін. Файл жоқ кезде:
+`.env.lab12` бар болса, үстінен көшірмеңіз: ондағы өрістік шифрлау кілті сақталған деректерге әсер етуі мүмкін. Тек жаңа, бұрын іске қосылмаған ортада `.env.example` көшіріп, құпия мәндерді орнатыңыз. Егер контейнерлер/DB volume бұрыннан бар болып, `.env.lab12` жоқ болса, үлгі файлды соқыр көшіріп стекке қоспаңыз: бастапқы орта айнымалыларын қауіпсіз backup-тан қалпына келтіріңіз. Жұмыс істеп тұрған туннель URL-ін оқу үшін `.env` қажет емес:
+
+```powershell
+docker logs --tail=100 smarteye-cloudflared
+.\scripts\get-tunnel-url.ps1
+```
+
+Тек таза ортада:
 
 ```powershell
 Copy-Item .env.example .env.lab12
@@ -233,34 +240,79 @@ SOM = 12 926 628 000 ₸ × 1%
 
 ### Quick Tunnel дайындау
 
-Алдымен Lab 12 жергілікті ортасын дайындап, `.env.lab12` ішіндегі нақты құпия мәндердің барын тексеріңіз. Бар `.env.lab12` файлының үстінен көшірмеңіз: шифрлау кілтін өзгерту бұрынғы деректі оқуға әсер етуі мүмкін.
+Егер Lab 12/13 контейнерлері бұрыннан жұмыс істеп тұрса, `.env.lab12` немесе `.env.lab13` жоқ болғаны белсенді Quick Tunnel-ді тексеруге кедергі емес. Алдымен осы компьютердегі Docker журналынан URL-ді алыңыз; бұл қадам Compose env файлын пайдаланбайды.
+
+PowerShell-ді кез келген бумадан ашуға болады; алдымен репозиторий түбіріне өтіңіз. `scripts\...` жолы басқа ағымдағы бумадан табылмайды, ал PowerShell жергілікті скриптті іске қосу үшін `.\` префиксін қажет етеді:
 
 ```powershell
-python scripts/setup_lab13.py
+$projectRoot = 'C:\Users\ASUS\Downloads\smarteye-v2\smarteye-publish'
+Set-Location $projectRoot
+docker ps --filter "name=smarteye-cloudflared"
+docker logs --tail=100 smarteye-cloudflared
+.\scripts\get-tunnel-url.ps1
 ```
 
-Скрипт `.env.lab13` файлын жасап, `owner@smarteye.kz` аккаунтын және ұзын owner құпиясөзін баптайды. Құпиясөзді сол файлдан өзіңіз қараңыз; оны терминалға немесе GitHub-қа салмаңыз. Басқа email керек болса:
+`.env.lab12` бар болғанымен `.env.lab13` жоқ, әрі Compose арқылы Lab 13 қызметтерін баптау қажет болса ғана `.env.lab13` жасаңыз. `.env.lab12` жоқ болса, бар volume-дары бар жобада оны `.env.example`-ден автоматты түрде алмастырмаңыз. Скрипт `.env.lab13` файлын жасап, `owner@smarteye.kz` аккаунтын және ұзын owner құпиясөзін баптайды. Құпиясөзді сол файлдан өзіңіз қараңыз; оны терминалға немесе GitHub-қа салмаңыз. Басқа email керек болса, жоба түбірінде орындаңыз:
 
 ```powershell
-python scripts/setup_lab13.py --email you@example.com
+if ((Test-Path .\.env.lab12) -and -not (Test-Path .\.env.lab13)) {
+  python .\scripts\setup_lab13.py --email you@example.com
+  if ($LASTEXITCODE -ne 0) { throw 'Lab 13 environment setup failed.' }
+}
 ```
 
-Үш Compose файлын бірге қолданыңыз:
+Үш Compose файлын бірге қолданыңыз. Төмендегі Compose командалары `.env.lab13` бар кезде ғана орындалады. Алдымен бар контейнерлерді қарап, Compose конфигурациясын тексеріңіз. Жұмыс істеп тұрған стек үшін `up -d --build` қолданбаңыз; ол бірнеше сервисті қайта жасап/іске қосуы мүмкін.
 
 ```powershell
-$compose = @('--env-file','.env.lab13','-f','docker-compose.yml','-f','docker-compose.lab12.yml','-f','docker-compose.lab13.yml')
-docker compose @compose config -q
-docker compose @compose up -d --build
-docker compose @compose ps
-docker compose @compose exec nginx nginx -t
-docker compose @compose logs cloudflared --tail=50
-scripts\get-tunnel-url.ps1
-python scripts/get_tunnel_url.py
+if (Test-Path .\.env.lab13) {
+  $compose = @('--project-name','smarteye-v2','--project-directory',$projectRoot,
+    '--env-file',(Join-Path $projectRoot '.env.lab13'),
+    '-f',(Join-Path $projectRoot 'docker-compose.yml'),
+    '-f',(Join-Path $projectRoot 'docker-compose.lab12.yml'),
+    '-f',(Join-Path $projectRoot 'docker-compose.lab13.yml'))
+  docker compose @compose config -q
+  docker compose @compose ps -a
+} else {
+  Write-Warning '.env.lab13 жоқ. Қолданыстағы туннельді docker logs арқылы тексеріңіз; Compose командаларын орындамаңыз.'
+}
+.\scripts\get-tunnel-url.ps1
+python .\scripts\get_tunnel_url.py
 ```
+
+Тек стек мүлде іске қосылмаған болса және `ps -a` нәтижесі осы жобаға тиесілі екені расталса, бастапқыда барлық сервисті құру қажет болуы мүмкін: `docker compose @compose up -d --build`. Бұл команда дерекқорды да іске қосады; белсенді жобаның деректері мен volume-дарын сақтап, қажет болмаса қайта жасамаңыз.
 
 Бұл желіде UDP/7844 арқылы QUIC байланысы өтпегендіктен, `cloudflared` Compose-та `--protocol http2` арқылы TCP/443 қолданады. URL-ды тек осы іске қосылған контейнердің журналынан алыңыз; Quick Tunnel қайта жасалғанда бұрынғы URL жарамсыз болып, жаңа URL беріледі. Журналда `Registered tunnel connection ... protocol=http2` көрінуі керек.
 
 Журналдан `https://<кездейсоқ-атау>.trycloudflare.com` URL-ын алып, телефонның мобильді интернетінен ашыңыз. `lab.local` тек осы компьютердің hosts файлына арналған. Quick Tunnel URL-ы уақытша, әр іске қосқанда өзгеруі мүмкін; компьютер/туннель тоқтаса сайт жабылады. Сілтемені алған кез келген адам ашық беттерді көре алады.
+
+Бұл жобада `/` әдейі негізгі жоғалған заттар landing page-ін көрсетеді; қызметтер сайты `/catalog` пен `/contacts` сияқты бөлек маршруттарда ашылады. Сондықтан доменнің түбірінде бұрыннан таныс landing көрінуі өздігінен Cloudflare қате екенін білдірмейді. `frontend/Dockerfile` түбірге `landing/index.html` орнатады, ал Nginx store беттерін `/catalog`, `/products`, `/login`, `/register`, `/survey`, `/contacts` маршруттарына бағыттайды.
+
+#### Cloudflare Error 1033 шықса
+
+Error 1033 — браузер сұрауы белсенді Quick Tunnel-ге жетпей тұрғанын білдіреді; ол өздігінен логин/пароль қатесі емес. Docker Desktop-тағы `cloudflared` контейнерінің жасыл күйі туннель URL-інің әлі жарамды екенін дәлелдемейді. Ең алдымен браузердегі ескі URL-ді емес, соңғы логта көрсетілген URL-ді қолданыңыз:
+
+```powershell
+docker ps --filter "name=smarteye-cloudflared"
+docker logs --tail=100 smarteye-cloudflared
+.\scripts\get-tunnel-url.ps1
+```
+
+Логтан `Your quick Tunnel has been created` жолындағы жаңа `https://...trycloudflare.com` атауын көшіріңіз. Quick Tunnel контейнері қайта жасалғанда атауы өзгеруі мүмкін. Жаңа URL әлі де 1033 берсе және логта тіркелген tunnel connection жоқ болса, тек осы қызметті қайта іске қосып, қайтадан жаңа URL алыңыз:
+
+```powershell
+docker restart smarteye-cloudflared
+docker logs --tail=100 smarteye-cloudflared
+.\scripts\get-tunnel-url.ps1
+```
+
+Бұл команда PostgreSQL, API, Nginx немесе web контейнерлерін қайта іске қоспайды. Қазіргі URL-мен tunnel health тексеруінен өткізіңіз:
+
+```powershell
+$url = 'https://<соңғы-логтағы-нақты-атау>.trycloudflare.com'
+.\scripts\test-lab13.ps1 -Url $url
+```
+
+Тест `/health`, `/nginx-health`, static файл және қорғалған admin API-ді тексереді. Ол сәтті болған соң ғана сол жаңа URL-дің `/catalog` және `/login` беттерін ашыңыз. Егер `test-lab13.ps1` өтсе, бірақ кейін login API қатесі шықса, браузердегі нақты HTTP status пен `docker compose @compose logs --tail=100 api nginx` нәтижесін бөлек қараңыз. Бөгде Quick Tunnel URL-іне кірмеңіз; тек өзіңіз іске қосқан туннельді пайдаланыңыз.
 
 Туннельді тексеріңіз:
 
@@ -270,7 +322,7 @@ Invoke-RestMethod "$url/health"
 Invoke-WebRequest "$url/nginx-health"
 Invoke-WebRequest "$url/static/style.css"
 Invoke-WebRequest "$url/api/admin/project" -SkipHttpErrorCheck
-scripts\test-lab13.ps1 -Url $url
+.\scripts\test-lab13.ps1 -Url $url
 python scripts/check_tunnel.py $url
 ```
 
@@ -313,6 +365,47 @@ docker compose @compose exec postgres_standby psql -U smarteye -d smarteye -c "S
 5. `web` тоқтағанда tunnel арқылы келген жауап пен Nginx журналы; қайта іске қосылған соң healthy күйі.
 6. PostgreSQL `streaming`, standby recovery/read-only сұрауы және `git log --oneline`.
 
+## Lab 14 · HTTP security headers және Nginx шектеулері
+
+Lab 14 қауіпсіздік конфигурациясы сыртқы Lab 12 Nginx overlay-іне қосылған. Пайдаланушының SecurityHeaders скриншоты мен браузер response-header тексерісі белсенді Quick Tunnel жауабында ішкі web Nginx-тің бұрынғы төрт тақырыбына сәйкес келетінін көрсетті; outer конфигурацияның іске қосылғаны не ескі екенін жергілікті Docker-ге кірмей нақтылау мүмкін болмады. Ортақ `nginx/security_headers.conf` web image-ке көшіріліп, `infra/nginx/default.conf` server және `/assets/` деңгейлерінде қосылады; сыртқы Nginx конфигурациясы файлды `:ro` режимінде mount етеді. Конфигурацияда HSTS, CSP, `nosniff`, frame protection, Referrer/Permissions Policy және COOP, екі Nginx деңгейінде `server_tokens off`, әр IP үшін `10r/s` rate limit, `burst=20`, `limit_conn=20` және HTTP 429 орнатылған.
+
+Қолданба React inline styles (`style={{...}}`) қолданатындықтан, CSP-де `style-src 'self' 'unsafe-inline'` сақталады; оны алып тастау кейбір беттердің стилін бұзуы мүмкін. CSP OSM iframe-і мен сыртқы HTTPS суреттерін ғана рұқсат етеді. `/assets/` және `/static/` location-дарында жеке `add_header` болғандықтан, олар security header конфигін бөлек include етеді.
+
+FastAPI middleware де кейбір security header-лерді қайтарады. Екі Nginx proxy upstream-тағы сол header-лерді `proxy_hide_header` арқылы алып тастап, ортақ саясатты бір рет қана шығарады; локал тест әр тақырыптың бір рет келуін және негізгі мәндерін тексереді. Browser-дегі `Server: cloudflare` — туннельдің Cloudflare edge header-і; `server_tokens off` origin-дегі Nginx версиясын жасырады, бірақ Cloudflare-дің мәнін өзгертпейді. `Server` мәнін қолдан жалған өзгертуге болмайды.
+
+Үш Compose файлын қолданыңыз. Алдымен осы жобаның контейнер атауы, project label, port және volume-дары дұрыс екенін тексеріңіз. Жұмыс істеп тұрған контейнерлер үшін `.env.lab12`/`.env.lab13` жоқ болса, `.env.example` көшіріп дерекқорды іске қоспаңыз: бастапқы құпияларды қауіпсіз backup-тан қалпына келтірмейінше қайта deploy жасамаңыз.
+
+```powershell
+$compose = @('--project-name','smarteye-v2','--env-file','.env.lab13',
+  '-f','docker-compose.yml','-f','docker-compose.lab12.yml','-f','docker-compose.lab13.yml')
+docker compose @compose config -q
+# The web Dockerfile runs nginx -t during image build before replacing running replicas.
+docker compose @compose run --rm --no-deps nginx nginx -t
+# Rebuild only the two web services; do not rebuild or restart PostgreSQL/API.
+docker compose @compose up -d --no-deps --build web web_replica
+docker compose @compose exec web nginx -t
+docker compose @compose exec web_replica nginx -t
+docker compose @compose exec nginx nginx -t
+docker compose @compose ps
+.\scripts\test-lab14.ps1 -Url 'https://lab.local'
+```
+
+Quick Tunnel-ді тек өзіңіздің `scripts/get-tunnel-url.ps1` нәтижесіндегі HTTPS URL-мен тексеріңіз. [SecurityHeaders](https://securityheaders.com/) сайтында URL-дің root мекенжайын бір рет сканерлеп, бастапқы және соңғы баға/Raw Headers/Missing Headers скриншоттарын сақтаңыз. Соңғы сканда HSTS және CSP көрінбесе, image қайта жасалғанын және браузердің кэшін тексеріп, `curl.exe -I $url` нәтижесін салыстырыңыз. `scripts/test-lab14.ps1` 80 сұранымды тек локал Nginx origin-іне жібереді, access log-тағы 429-ды және error log-тағы rate/connection шектеу себептерін бөлек тексереді; бөгде сайтқа жүктеме жібермеңіз. Quick Tunnel-де Nginx бірнеше клиентті cloudflared IP-і ретінде көруі мүмкін, сондықтан бұл шектеу клиент IP-сін production деңгейінде сәйкестендіру емес және жалпы DDoS қорғанысын алмастырмайды. Толтырылатын бастапқы/соңғы дәлелдер мен қорытынды үлгісі [docs/lab14-report.md](./docs/lab14-report.md) ішінде.
+
+### Бағалау тармақтарының қазіргі мәртебесі
+
+2026-12-03 күнгі SecurityHeaders скриншоты B нәтижесін және missing `Strict-Transport-Security` пен `Content-Security-Policy` тақырыптарын көрсетті. 2026-12-10 күнгі live тексеріс бастапқы Quick Tunnel орнына жаңартылған HTTPS origin-ді көрсетті: `/` және `/survey` HTTP 200 қайтарды, `/api/health` `postgres=true`; жауапта HSTS және CSP көрінді. Сондықтан бұрынғы B деңгейі live жүйеде орындалған соңғы түзетуге дейінгі дәлел болып қалады. Тек локал 80-сұранымдық rate/connection сынағы және SecurityHeaders скриншотының жаңа нәтижесі әлі толтырылады.
+
+| Тармақ | Мәртебе | Қазір бар дәлел |
+|---|---|---|
+| Бастапқы аудит және дәлел | Ішінара | Қолданушының B скриншоты бар; түзетуге дейінгі response-та HSTS/CSP жоқ. Бастапқы `curl -I` және container state әлі керек |
+| Security headers конфигурациясы | Source түзетілді, deploy тексерілмеді | Ортақ файл сыртқы proxy мен web image-де қосылады; build, `nginx -t`, және post-deploy response headers қажет |
+| Rate және connection limit | Кодқа енгізілді, жұмыс істеуі дәлелденбеді | Ережелер бар; локал 80 сұраныс және `status=429` логы алынбаған |
+| SecurityHeaders қайта тексеруі | Ішінара | Қолданушының scan-ы B; түзетуден кейінгі A/A+ нәтижесі мен скриншоты жоқ |
+| GitHub commit және қорытынды | Ішінара | 4 сөйлемдік қорытынды есепте дайын; commit және push жасалмаған |
+
+Сондықтан әзірге жұмысты толық орындалды немесе 100 баллға дайын деп көрсетуге болмайды. Автоматты локал тест URL қауіпсіздігі үшін тек `https://lab.local` мекенжайын қабылдайды. Толық мәртебе мен неден/қалай тексеру нұсқауы [Lab 14 есебінде](./docs/lab14-report.md) берілген.
+
 ## Қауіпсіздік және файлдарды басқару
 
 - `.env`, `.env.lab12`, `.env.lab13`, парольдер, жеке TLS кілті, database dump/backup және клиент медиасын GitHub-қа қоспаңыз.
@@ -326,6 +419,7 @@ docker compose @compose exec postgres_standby psql -U smarteye -d smarteye -c "S
 ```text
 scripts/test-lab12.ps1        Lab 12 HTTPS, health, balance және failover тексеруі
 scripts/test-lab13.ps1        Quick Tunnel health, role API және static тексеруі
+scripts/test-lab14.ps1        Security headers, 200/429 локал сынағы және қалпына келу тексеруі
 scripts/check_tunnel.py       Tunnel endpoint тексеруі
 scripts/smoke.sh              Linux/WSL smoke тексеруі
 tests/                        API және project passport автоматтандырылған тесттері
